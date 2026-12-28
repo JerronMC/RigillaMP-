@@ -77,3 +77,21 @@
 .panel select,.panel input{font:inherit;border-radius:10px}.items{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(prefers-reduced-motion:reduce){.panel{transform:none}}
 #bMode,#bDiff,#status{display:none!important}
+/* update 10: deeper 3D */
+#bClimb{display:none!important}
+.screen{perspective:1000px}
+.panel{transform-style:preserve-3d;width:min(460px,100%)!important;border-width:5px!important;box-shadow:0 4px 0 #d9a21b,0 9px 0 #a86a10,0 14px 0 #6d4209,0 30px 50px #000a,inset 0 3px 0 #fff5!important}
+.panel>*{flex-shrink:0;transform:translateZ(22px)}
+.panel h1{font-size:clamp(38px,11vh,68px)!important;transform:translateZ(60px) rotate(-3deg);text-shadow:0 1px #ffe27a,0 2px #ffd84d,0 3px #f2bc2c,0 4px #e0a51e,0 5px #c98d17,0 6px #a86a10,0 7px #8a5a12,0 8px #6d4209,0 16px 18px #000a!important}
+.panel button{border-radius:18px!important;border-top:3px solid #fff9!important;font-weight:800;transition:translate .08s}
+.panel button:hover{translate:0 -3px}.panel .big{font-size:22px}
+#hud button{border-radius:50%!important;border:3px solid #fff8!important;background:radial-gradient(circle at 35% 25%,#fff8,#0000 40%),linear-gradient(#ffcf4a,#e07b12)!important;color:#2b1700!important;box-shadow:0 6px 0 #8a4406,0 10px 14px #0007!important;min-width:62px;min-height:62px}
+#hud button:active{box-shadow:0 1px 0 #8a4406!important}
+#top button{min-width:46px;min-height:44px}
+.stick{background:radial-gradient(circle at 50% 35%,#5b7,#132a)!important;box-shadow:0 8px 0 #0006,inset 0 8px 16px #0008}
+.knob{box-shadow:0 8px 0 #0007,inset 0 6px 10px #fff6}
+#studio{position:fixed;top:6px;left:50%;translate:-50% 0;z-index:9;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;width:min(560px,94vw);padding:8px;border-radius:16px;background:#102a1cee;color:#fff;border:3px solid #ffd84d;font:700 13px system-ui}
+#studio.hide{display:none}#studio input[type=number]{width:62px}#studio button{min-width:38px;padding:6px 10px}
+.editing #hud button,.editing .stick{outline:2px dashed #fff;touch-action:none}.editing .picked{outline:4px solid #3f6!important}
+#net{align-items:center}#net input{height:36px;border-radius:12px;padding:0 10px}
+#mid{top:auto!important;bottom:max(14px,env(safe-area-inset-bottom))!important}

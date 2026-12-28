@@ -69,45 +69,56 @@ async function auth(isNew){
   }catch(e){note.textContent=String(e)}}
 btn('Log in',ac,()=>auth(false));btn('Sign up',ac,()=>auth(true));btn('Back',ac,()=>show('pMain'));
 
-/* peer-to-peer play, voice, chat */
-const on=panel('pNet','Play online'),code=input('Room code',on),status=el('p',{textContent:'One player creates a room; friends join with its code.'},on);
-let peer,mic,silent,room;const conns=new Map(),others=new Map(),calls=new Map();
+/* private servers (the host's device is the server), voice, chat */
+const on=panel('pNet','Private server'),code=input('Server code',on),pw=input('Password (optional)',on,'password'),status=el('p',{textContent:'Create your server, then share its code. It stays open while you are in the game.'},on),roster=el('div',{},on);
+let peer,mic,silent,room,hosting=false;const conns=new Map(),others=new Map(),calls=new Map(),banned=new Set();
 const esc=s=>String(s).slice(0,120).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const me=()=>window.ACC||'Guest';
-const send=m=>{for(const c of conns.values())c.open&&c.send(m)};
+const send=m=>{for(const c of conns.values())c.open&&c.ok&&c.send(m)};
 const num=(v,d=0)=>Number.isFinite(v)?v:d,vec=v=>[0,1,2].map(i=>num(v&&v[i]));
+const list=()=>{roster.textContent='';if(!NET.on)return;el('p',{textContent:'Players: '+(others.size+1)+' of 10'},roster);
+  if(hosting)for(const[id,p]of others)btn('Kick '+p.name.replace(/&#\d+;/g,''),roster,()=>{banned.add(id);const c=conns.get(id);c?.send({t:'bye'});setTimeout(()=>{c?.close();drop(id)},200)})};
 function data(id,m){
   if(!m)return;
-  if(m.t==='peers'&&id===room)m.ids.forEach(i=>i!==peer.id&&link(i,true));
+  if(id===room&&(m.t==='no'||m.t==='bye')){leave();status.textContent=m.t==='no'?'Wrong password or server full.':'The host removed you.';say(status.textContent,4);return}
+  if(m.t==='peers'&&id===room){hear(peer.call(room,out()));m.ids.forEach(i=>i!==peer.id&&link(i,true));status.textContent='Connected to server '+code.value;startRound()};
   if(m.t==='chat')chat(esc(m.n),esc(m.m));
   if(m.t==='o'&&Array.isArray(m.p)&&Array.isArray(m.v))ITEM.remote(m);
   if(m.t==='tag'&&others.get(id)?.it){player.it=true;player.safe=2;say('You’re IT!')}
   if(m.t!=='s')return;
-  let o=others.get(id);if(!o){o=Object.assign(mk(0,0,[.04,.36,.85],0),{gone:[],stretch:[0,0,0],safe:0});others.set(id,o);chat(esc(m.n),'joined')}
+  let o=others.get(id);if(!o){o=Object.assign(mk(0,0,[.04,.36,.85],0),{gone:[],stretch:[0,0,0],safe:0});others.set(id,o);chat(esc(m.n),'joined');setTimeout(list)}
   for(const k of['x','y','z','yaw','head','pitch'])o[k]=num(m[k]);
   o.name=esc(m.n);o.it=!!m.it;o.hands.forEach((h,i)=>{h.p=vec(m.h?.[i]);h.want=!!m.g?.[i]});
   const L=m.look||{};o.talk=Math.min(1,Math.max(0,num(m.v)));o.look={acc:Array.isArray(L.acc)?L.acc:[],t:{}};
   for(const k of['head','eyes','cheeks','torso','arms']){const q=L.t?.[k];if(q){const r=o.look.t[k]={};for(const[f,lo,hi]of[['s',.5,1.8],['t',.5,1.8],['x',-.2,.3],['y',-.2,.3]])if(Number.isFinite(q[f]))r[f]=Math.min(hi,Math.max(lo,q[f]))}}for(const k of['eyes','cheeks','head','torso','arms'])if(L[k])o.look[k]=vec(L[k])}
-const drop=id=>{conns.delete(id);others.delete(id);calls.get(id)?.a?.remove();calls.delete(id)};
+const drop=id=>{conns.delete(id);others.delete(id);calls.get(id)?.a?.remove();calls.delete(id);list()};
 function hear(call){const c={call};calls.set(call.peer,c);
   call.on('stream',s=>{c.a=c.a||el('audio',{autoplay:true},document.body);c.a.srcObject=s;c.a.play().catch(()=>{})})}
 const track=()=>(mic&&mic.enabled?mic:silent.getAudioTracks()[0]);
 const out=()=>new MediaStream([track()]);
-function wire(c){conns.set(c.peer,c);c.on('data',m=>data(c.peer,m));c.on('close',()=>drop(c.peer))}
-function link(id,voice){if(conns.has(id))return;wire(peer.connect(id));if(voice)hear(peer.call(id,out()))}
+function wire(c,ok){c.ok=ok;conns.set(c.peer,c);c.on('close',()=>{drop(c.peer);if(!hosting&&c.peer===room&&NET.on){leave();say('Server closed',4)}});
+  c.on('data',m=>{if(c.ok)return data(c.peer,m);
+    if(m?.t==='auth'&&m.pw===pw.value&&!banned.has(c.peer)&&[...conns.values()].filter(x=>x.ok).length<9){
+      const ids=[...conns.values()].filter(x=>x.ok).map(x=>x.peer);c.ok=true;c.send({t:'peers',ids})}
+    else{c.send({t:'no'});setTimeout(()=>c.close(),300)}})}
+function link(id,voice){if(conns.has(id))return;wire(peer.connect(id),true);if(voice)hear(peer.call(id,out()))}
 function start(host){
   if(!window.Peer){status.textContent='Online library didn’t load. Check your internet and reload.';return}
-  const c=host?Math.random().toString(36).slice(2,8).toUpperCase():code.value.trim().toUpperCase();
-  if(!c){status.textContent='Enter a room code first.';return}
-  leave();const ctx=new AudioContext();silent=ctx.createMediaStreamDestination().stream;
+  let c=code.value.trim().toUpperCase();
+  if(host){c=cfg.ps=cfg.ps||Math.random().toString(36).slice(2,8).toUpperCase();save()}
+  if(!c){status.textContent='Enter a server code first.';return}
+  leave();hosting=host;const ctx=new AudioContext();silent=ctx.createMediaStreamDestination().stream;
   room='rigillamp-'+c;peer=host?new Peer(room):new Peer();status.textContent='Connecting…';
-  peer.on('open',()=>{NET.on=true;code.value=c;status.textContent='In room '+c+(host?'. Share this code.':'.');
-    if(!host)link(room,true);startRound();say('Room '+c,4)});
-  peer.on('connection',k=>{wire(k);if(host)k.on('open',()=>k.send({t:'peers',ids:[...conns.keys()]}))});
-  peer.on('call',k=>{k.answer(out());hear(k)});
+  peer.on('open',()=>{NET.on=true;code.value=c;
+    if(host){status.textContent='Your server is open. Code: '+c;startRound();say('Server code '+c,5);list()}
+    else{const k=peer.connect(room);wire(k,true);k.on('open',()=>k.send({t:'auth',pw:pw.value}))}});
+  peer.on('connection',k=>wire(k,!hosting));
+  peer.on('call',k=>{if(hosting&&!conns.get(k.peer)?.ok)return k.close();k.answer(out());hear(k)});
   peer.on('error',e=>{status.textContent='Connection failed: '+e.type;say(status.textContent,4)})}
-function leave(){peer?.destroy();peer=null;NET.on=false;for(const id of[...conns.keys(),...calls.keys()])drop(id)}
-btn('Create room',on,()=>start(true));btn('Join room',on,()=>start(false));btn('Leave room',on,()=>{leave();status.textContent='You left the room.'});btn('Back',on,()=>show('pMain'));
+function leave(){NET.on=false;const p=peer;peer=null;for(const id of[...conns.keys(),...calls.keys()])drop(id);p?.destroy();list()}
+btn('Create my private server',on,()=>start(true));btn('Join with code',on,()=>start(false));
+btn('Copy my code',on,()=>navigator.clipboard?.writeText(code.value).then(()=>status.textContent='Code copied.'));
+btn('Leave server',on,()=>{leave();status.textContent='You left the server.'});btn('Back',on,()=>show('pMain'));
 setInterval(()=>{if(NET.on&&state!=='menu')send({t:'s',n:me(),x:player.x,y:player.y,z:player.z,yaw:player.yaw,head:player.head,pitch:player.pitch,it:player.it,
   h:player.hands.map(h=>h.p),g:player.hands.map(h=>h.want),look:player.look,v:player.talk||0})},66);
 NET.send=send;
@@ -132,7 +143,7 @@ for(const i of[box2,code,user,pass])for(const t of['keydown','keyup'])i.addEvent
 box2.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const m=box2.value.trim();if(m){send({t:'chat',n:me(),m});chat(esc(me()),esc(m))}box2.value='';box2.blur()});
 
 const row=el('div',{className:'row'},main);
-btn('🌐 Online',row,()=>show('pNet'));btn('🦍 Customize',row,()=>{refresh();show('pCz')});
+btn('🌐 Private server',row,()=>show('pNet'));btn('🦍 Customize',row,()=>{refresh();show('pCz')});
 const acB=btn('👤 Log in',row,()=>show('pAc'));
 refresh();
 })();

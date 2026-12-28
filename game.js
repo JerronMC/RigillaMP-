@@ -187,11 +187,18 @@ gl.useProgram(prog);
 const U={};['uVP','uM','uShell','uFur','uSwing','uLift','uType','uCam','uCol','uLook','uMouth','uAlpha'].forEach(n=>U[n]=gl.getUniformLocation(prog,n));
 
 /* ---------- world ---------- */
-const SIZE=.72, PLATE=60, R=.5;
+const SIZE=.72, PLATE=110, R=.5;
 const GREEN=[.17,.66,.035], IT=[.95,.34,.03];
 const ARM=1.13, UP_ARM=1.29*SIZE*ARM, FORE=1.21*SIZE*ARM, REACH=UP_ARM+FORE-.02, HUNCH=.4, SHY=2.43*SIZE-HUNCH, SHX=.64*SIZE, WRIST=.27;
 /* [x, z, half width, half height, half depth, colour] */
 const blocks=[];
+{const C=[[.9,.3,.25],[.2,.5,.9],[.95,.75,.1],[.55,.3,.75],[.2,.7,.55]],add=(x,z,w,h,d,c)=>blocks.push([x,z,w,h,d,C[c%5]]);
+for(let i=0;i<6;i++)add(14+i*2.2,6,1.1,.35+i*.4,2,i);
+for(let i=0;i<5;i++)add(-14-i*5,-8,1.2,1+i*.5,1.2,i);
+for(const x of[-6,6])add(x,20,.6,2.2,6,3);
+add(0,-24,9,1.3,.6,0);add(-28,22,3,3.5,3,1);add(30,-26,3,4.5,3,2);
+for(let i=0;i<34;i++){const a=i*2.4,r=38+(i*7)%62;add(Math.sin(a)*r,Math.cos(a)*r,1+i%3,.5+i%5*.6,1+(i+1)%3,i)}}
+const PADS2=[[8,-8],[-8,10],[25,18],[-30,-25],[0,45]];
 const REST_F=1.0, STROKE=.62;
 const wrap=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -630,7 +637,8 @@ $('colL').appendChild($('bClimb'));$('bClimb').textContent='✊ Grab';
 press('bClimb',()=>climbHeld=true,()=>climbHeld=false);
 var inLobby=false;
 var shake=0;
-function grinStep(dt){ITEM.step(dt);if(!NET.on)life(dt);if(charge>=0)charge=-1}
+function grinStep(dt){ITEM.step(dt);
+  if(player.y<.3&&PADS2.some(([x,z])=>Math.hypot(player.x-x,player.z-z)<1.6)){player.vy=17;player.y=.35;say('BOING!',.8)}if(!NET.on)life(dt);if(charge>=0)charge=-1}
 const at=(p,x,y,z)=>new Float32Array([x,0,0,0,0,y,0,0,0,0,z,0,p[0],p[1],p[2],1]);
 function orient(p,d,s){const X=norm(cross(d,Math.abs(d[1])>.9?[1,0,0]:[0,1,0])),Z=cross(X,d);return basis(X,d,Z,p,s)}
 function spikeAt(p,d,s){draw(coneM,orient(p,d,s),7,[.75,.72,.62])}
