@@ -1,7 +1,7 @@
 'use strict';
 /* button studio: drag, pinch or type sizes while the game runs */
 (()=>{
-const IDS=['sL','sR','bGL','bGR','bBeat','bCenter','bToss','bHop','bDash','bSlam','bEmote','bView','bMenu','net'];
+const IDS=['sL','sR','bGL','bGR','bBeat','bCenter','bToss','bHop','bDash','bSlam','bEmote','bSend','bView','bMenu','net'];
 const el=(t,p,par)=>{const e=Object.assign(document.createElement(t),p);par.appendChild(e);return e};
 const style=el('style',{},document.head),data=()=>cfg.hud=cfg.hud||{b:{}};
 function css(){const d=data();let t='';for(const id of IDS){const q=d.b[id];if(q)t+=`#${id}{translate:${q.x*100}vw ${q.y*100}vh;scale:${q.s}}`}

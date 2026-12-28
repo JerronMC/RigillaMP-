@@ -379,6 +379,7 @@ function playerStep(dt){
     const k=sticks[i];let tx=k.x,ty=-k.y,held=k.id!==null;
     const up=keys[i?'ArrowUp':'KeyW'],dn=keys[i?'ArrowDown':'KeyS'],lf=keys[i?'ArrowLeft':'KeyA'],rt=keys[i?'ArrowRight':'KeyD'];
     if(up||dn||lf||rt){tx=(rt?1:0)-(lf?1:0);ty=(up?1:0)-(dn?1:0);held=true}
+    if(cfg.run!=='gorilla'){held=false;tx=0;ty=Math.max(0,-sticks[1].y,keys.ArrowUp?1:0)+(Math.hypot(a.vx,a.vz)>2?Math.sin(time*13+i*3.14)*.45:0)}
     const ox=h.sx,oy=h.sy,r=Math.min(1,dt*22);h.sx+=(tx-h.sx)*r;h.sy+=(ty-h.sy)*r;
     const dx=h.sx-ox,dy=h.sy-oy;
     const want=toWorld(a,h.side*.75+h.sx*.7,1.15+Math.min(0,h.sy)*.45,a.y+Math.max(WRIST,SHY-.15+h.sy*1.7)*m);
@@ -404,6 +405,8 @@ function playerStep(dt){
     if(push>.004){const vx=mx/dt*gain,vz=mz/dt*gain;a.vx=lerp(a.vx,vx,.5);a.vz=lerp(a.vz,vz,.5);
       const sp=Math.hypot(a.vx,a.vz);if(grounded&&sp>7&&a.vy<=0)a.vy=Math.min(5.5,sp*.4)}
     else{const d=Math.exp(-(grounded?(n?9:2.2):.05)*dt);a.vx*=d;a.vz*=d}
+    if(cfg.run!=='gorilla'){const k=sticks[0],sx=k.x+(keys.KeyD?1:0)-(keys.KeyA?1:0),f=-k.y+(keys.KeyW?1:0)-(keys.KeyS?1:0),l=Math.max(1,Math.hypot(sx,f));
+      if(Math.hypot(sx,f)>.12){const v=8.5*gain,t=Math.min(1,dt*(grounded?12:4));a.vx=lerp(a.vx,(-Math.cos(a.head)*sx+Math.sin(a.head)*f)/l*v,t);a.vz=lerp(a.vz,(Math.sin(a.head)*sx+Math.cos(a.head)*f)/l*v,t)}}
     const sp=Math.hypot(a.vx,a.vz);if(sp>17){a.vx*=17/sp;a.vz*=17/sp}
     physics(a,dt,true);
   }
@@ -516,7 +519,7 @@ function gorilla(a,shells,fp){
   if(a.mon!==undefined){if(!fp)monster(a.mon,a.x,a.y,a.z,a.yaw);return}
   const col=a.g?[.27,.24,.31]:a.it?IT:a.col,fwd=[Math.sin(a.yaw),0,Math.cos(a.yaw)],right=[-Math.cos(a.yaw),0,Math.sin(a.yaw)];
   const y=a.y+a.lift;shells=0;
-  const TF=k=>Object.assign({x:0,y:0,s:k==='head'?1.15:k==='eyes'?1.3:1,t:1},(a.look&&a.look.t||{})[k]);
+  const TF=k=>Object.assign({x:0,y:0,s:k==='head'?1.15:1,t:1},(a.look&&a.look.t||{})[k]);
   const th=TF('head'),te=TF('eyes'),tc=TF('cheeks'),tt=TF('torso'),ta=TF('arms'),talk=a.talk||0;
   a.sh=a.sh===undefined?a.head:a.sh+wrap(a.head-a.sh)*.25;const tilt=clamp(wrap(a.head-a.sh)*.5,-.3,.3);const LK=a.look||{},pc=k=>a.it?IT:(LK[k]||a.col);
   G=a.g?new Float32Array([2,0,0,0,0,2,0,0,0,0,2,0,-a.x,-a.y,-a.z,1]):null;
@@ -550,13 +553,14 @@ function gorilla(a,shells,fp){
   gl.uniform1f(U.uMouth,cfg.mouth?1:0);
   for(let i=0;i<=shells;i++){const t=0;draw(headM,H,1,pc('head'),t,.038)}
   const blink=((time+a.blink)%4.2)<.12?.12:1;
-  const E=te.s*(1+talk*.25),B=(x,y,z,w,h,d,c)=>draw(ballM,mul(H,at([x,y,z],w,h,d)),7,c);
-  for(const sd of[-1,1]){const ex=sd*(.2+te.x),ey=.01+te.y;
-    B(ex,ey,.43,.66*E,.8*E*te.t*blink,.55,LK.eyes||[.02,.015,.03]);
-    B(ex-.03*E,ey+.045*E,.515,.22*E,.23*E*blink,.1,[2.5,2.5,2.5]);
-    B(ex+.035*E,ey-.04*E,.515,.1*E,.1*E*blink,.1,[2.5,2.5,2.5]);
+  const E=te.s*(1+talk*.2),PU=te.p||1,B=(x,y,z,w,h,d,c)=>draw(ballM,mul(H,at([x,y,z],w,h,d)),7,c);
+  for(const sd of[-1,1]){const ex=sd*(.25+te.x),ey=.07+te.y,ez=.43+(te.z||0);
+    B(ex,ey,ez,1.2*E,1.3*E*te.t*blink,.7,[1.5,1.5,1.5]);
+    B(ex-sd*.015,ey-.01,ez+.075,.72*E*PU,.82*E*PU*blink,.35,LK.eyes||[.02,.015,.03]);
+    B(ex-.04*E,ey+.05*E,ez+.13,.24*E,.26*E*blink,.1,[2.5,2.5,2.5]);
+    B(ex+.035*E,ey-.045*E,ez+.13,.11*E,.11*E*blink,.1,[2.5,2.5,2.5]);
     B(sd*(.31+tc.x),-.17+tc.y,.43,.65*tc.s,.38*tc.s*tc.t,.25,LK.cheeks||[1,.38,.5]);
-    B(ex,ey+.17*E+talk*.07,.49,.6,.12,.2,[.03,.02,.02]);
+    B(ex,ey+.22*E+talk*.07,ez+.04,.6,.12,.2,[.03,.02,.02]);
     B(sd*.07,.56,0,.22,.9,.22,pc('head'))}
   B(0,.62,.03,.2,1.1,.2,pc('head'));
   if(talk>.05){B(0,-.34,.52,.9+talk*.3,.15+talk*.9,.3,[.12,0,.02]);B(0,-.36-talk*.05,.55,.55,.1+talk*.3,.25,[1,.35,.45])}
@@ -578,7 +582,7 @@ function render(){
     const hit=raycast(tgt,scl(d,-1),cfg.cd||7);const dist=hit?Math.max(1,Math.hypot(...sub(hit.p,tgt))-.3):cfg.cd||7;
     cam=sub(tgt,scl(d,dist));cam[1]=Math.max(.3,cam[1])}
   else{fov=.75;const yaw=player.yaw+orbit+(state==='menu'?Math.sin(time*.4)*.5:0),d=9*Math.max(1,.8/asp);
-    const shift=state==='menu'&&asp>1.2?2.1:0;
+    const shift=state==='menu'&&asp>1.2?-2.7:0;
     tgt=[player.x+Math.cos(yaw)*shift,1.45,player.z-Math.sin(yaw)*shift];
     cam=[tgt[0]+Math.sin(yaw)*d,2.3,tgt[2]+Math.cos(yaw)*d]}
   if(inGame&&hold.t&&!third){const x=Math.sin(player.head),z=Math.cos(player.head);fov=1.25;
@@ -596,7 +600,7 @@ function render(){
   for(const a of all){shadow(a.x,a.z,a.y,1.2,.34);for(const hd of a.hands)shadow(hd.p[0],hd.p[2],hd.p[1],.32,.4)}
   gl.depthMask(true);gl.disable(gl.BLEND);
   const base=(touchDev?.7:1)*quality*[.5,.75,1][cfg.gfx];
-  for(const a of all){
+  for(const a of state==='menu'?[player]:all){
     const own=a===player,near=Math.hypot(a.x-cam[0],a.z-cam[2])<9;
     gorilla(a,0,own&&fp);
   }
@@ -705,7 +709,7 @@ function drawLoose(){}
 function handSDF(side,fist){return(x,y,z)=>{
   let d=ell(x,y+.11,z,.17,.17,.095);
   d=smin(d,Math.hypot(x,y,z)-.13,.06);
-  for(let i=0;i<4;i++){const fx=-.12+i*.08,len=i===0||i===3?.85:1;
+  for(let i=0;i<3;i++){const fx=-.1+i*.1,len=i===1?1:.9;
     const k=[fx*1.1,-.22,0],m=fist?[fx*1.1,-.36*len,.07]:[fx*1.25,-.37*len,.01],t=fist?[fx,-.25,.15]:[fx*1.35,-.5*len,.03];
     d=smin(d,smin(cone(x,y,z,k,m,.052,.046),cone(x,y,z,m,t,.046,.038),.012),.018)}
   const a=[side*.13,-.07,.02],b=fist?[side*.19,-.2,.11]:[side*.27,-.19,.05],c=fist?[side*.06,-.25,.17]:[side*.33,-.31,.07];
@@ -742,7 +746,7 @@ function loop(now){
   acc=Math.max(0,acc);
   render();hud();frames++;
   if(now-fpsT>=1000){const fps=Math.round(frames*1000/(now-fpsT));frames=0;fpsT=now;
-    if(state==='menu')$('info').textContent='RigillaMP [BETA] v10.1 · '+fps+' FPS';
+    if(state==='menu')$('info').textContent='RigillaMP [BETA] v11 · '+fps+' FPS';
     if(fps<50&&quality>.55)quality-=.1;}
 }
 resetActor(player,0,0);bots.forEach(b=>resetActor(b,...b.home));
