@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>RigillaMP [BETA]</title>
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.json">
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hide">
+  <div id="status"><b id="role">Run!</b><span id="stats">0:00</span></div>
+  <div id="top"><canvas id="map" width="208" height="208"></canvas><button id="bView" aria-label="Change camera">👁</button><button id="bMenu" aria-label="Pause menu">☰</button></div>
+  <div id="dot"></div><div id="barBox" class="hide"><div id="bar"></div></div>
+  <div id="colL" class="col"><button class="act" id="bGL">✊ Grab<br>Left</button><button class="act" id="bAuto">🏃 Auto<br>Run</button><button class="act" id="bBeat">🦍 Chest<br>Beat</button></div>
+  <div id="colR" class="col"><button class="act" id="bGR">✊ Grab<br>Right</button><button class="act" id="bJump">⤒ Jump</button><button class="act" id="bCenter">◎ Look<br>Ahead</button></div>
+  <div id="mid"><button class="act" id="bClimb">🧗 Climb</button><button class="act gr" id="bCap">🫳 Capture</button><button class="act gr" id="bHead">Head<br>Pull</button><button class="act gr" id="bThrow">Throw</button><button class="act" id="bGrab">✊✊ Grab Both</button></div>
+  <div id="sL" class="stick"><div class="knob">L</div></div>
+  <div id="sR" class="stick"><div class="knob">R</div></div>
+</div>
+<div id="msg"></div><div id="fps"></div><div id="chat"></div><div id="hud2"></div>
+
+<div id="menu" class="screen">
+  <div class="panel" id="pMain">
+    <h1>RigillaMP<br>[BETA]</h1>
+    <p id="info">Growing fur…</p>
+    <button class="big hide" id="bResume">▶ Resume</button>
+    <button class="big" id="bStart" disabled>▶ Play</button>
+    <div class="row"><button id="bMode">Mode: Classic</button><button id="bDiff">Bots: Normal</button></div>
+    <div class="row"><button data-go="pHow">How to play</button><button data-go="pSet">Settings</button></div>
+    <div class="row"><button id="bRole"></button><button id="bSpd"></button><div id="coins"></div><div id="shop"></div><button id="bModel">View gorilla</button><button id="bQuit" class="hide">Quit round</button></div>
+  </div>
+  <div class="panel hide" id="pHow">
+    <h2>How to play</h2>
+    <p><b>Run:</b> push a stick up to reach, then drag it down. Your planted hand stays on the ground and pulls you over it. Alternate L and R.</p>
+    <p><b>Turn:</b> stroke with one hand only. Drag the screen to turn your head. Turn far enough and your body follows.</p>
+    <p><b>Hop:</b> swipe a planted hand down fast. Momentum carries you.</p>
+    <p><b>Online:</b> create a room and share the code. Tag with your hands.</p>
+    <p><b>Keyboard:</b> W/S left hand, ↑/↓ right hand, A/D and ←/→ reach sideways, Q grab left, E grab right, F grab both, Space jump, R auto run, B chest beat, V camera, C look ahead, Esc menu. Click the game to use the mouse to look.</p>
+    <button data-go="pMain">Back</button>
+  </div>
+  <div class="panel hide" id="pSet">
+    <h2>Settings</h2>
+    <label class="set">Look speed <input type="range" id="rSens" min="0.4" max="2.5" step="0.1"></label>
+    <label class="set">Field of view <input type="range" id="rFov" min="55" max="100" step="1"></label>
+    <label class="set">Head turn before body follows <input type="range" id="rNeck" min="30" max="110" step="5"></label>
+    <div class="set">Grab buttons <button id="oGrab"></button></div>
+    <div class="set">Invert look up/down <button id="oInv"></button></div>
+    <div class="set">Head bounce <button id="oBob"></button></div>
+    <div class="set">Gorilla mouth <button id="oMouth"></button></div>
+    <div class="set">Graphics <button id="oGfx"></button></div>
+    <button data-go="pMain">Back</button>
+  </div>
+</div>
+<div id="gate"><b>RigillaMP [BETA]</b><div id="gateText"></div><button id="bFull">⛶ Play in Fullscreen</button><button id="bSkip">Continue without fullscreen</button></div>
+<script src="game.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="online.js"></script>
+</body>
+</html>

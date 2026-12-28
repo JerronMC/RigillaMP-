@@ -1,0 +1,8 @@
+{
+ "name": "RigillaMP [BETA]",
+ "short_name": "RigillaMP",
+ "start_url": "index.html",
+ "display": "fullscreen",
+ "orientation": "landscape",
+ "background_color": "#9ecff5"
+}
