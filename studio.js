@@ -1,7 +1,7 @@
 'use strict';
 /* button studio: drag, pinch or type sizes while the game runs */
 (()=>{
-const IDS=['sL','sR','bGL','bGR','bBeat','bCenter','bPick','bToss','bView','bMenu','net'];
+const IDS=['sL','sR','bGL','bGR','bBeat','bCenter','bToss','bHop','bDash','bSlam','bEmote','bView','bMenu','net'];
 const el=(t,p,par)=>{const e=Object.assign(document.createElement(t),p);par.appendChild(e);return e};
 const style=el('style',{},document.head),data=()=>cfg.hud=cfg.hud||{b:{}};
 function css(){const d=data();let t='';for(const id of IDS){const q=d.b[id];if(q)t+=`#${id}{translate:${q.x*100}vw ${q.y*100}vh;scale:${q.s}}`}
@@ -16,7 +16,7 @@ function select(id){$(sel)?.classList.remove('picked');sel=id;$(id).classList.ad
 function resize(s){if(!sel||!Number.isFinite(s))return;item(sel).s=clamp(s,.5,2.5);size.value=Math.round(item(sel).s*100);css()}
 size.onchange=()=>{resize(size.value/100);save()};
 const btn=(t,fn)=>el('button',{textContent:t,onclick:fn},bar);
-for(const[t,fx,fy]of[['↖',0,0],['↗',1,0],['↙',0,1],['↘',1,1]])btn(t,()=>{if(!sel)return;const r=$(sel).getBoundingClientRect(),q=item(sel);
+for(const[t,fx,fy]of[['Top left',0,0],['Top right',1,0],['Bottom left',0,1],['Bottom right',1,1]])btn(t,()=>{if(!sel)return;const r=$(sel).getBoundingClientRect(),q=item(sel);
   q.x+=((fx?innerWidth-r.width/2-8:r.width/2+8)-r.left-r.width/2)/innerWidth;q.y+=((fy?innerHeight-r.height/2-8:r.height/2+8)-r.top-r.height/2)/innerHeight;css();save()});
 const color=el('input',{type:'color',value:'#ffb81c'},el('label',{textContent:'Color '},bar));color.oninput=()=>{data().color=color.value;css();save()};
 const alpha=el('input',{type:'range',min:.3,max:1,step:.05},el('label',{textContent:'See-through '},bar));alpha.oninput=()=>{data().a=+alpha.value;css();save()};
@@ -34,6 +34,6 @@ addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!on||!p)retur
   const dx=e.clientX-p[0],dy=e.clientY-p[1];pts.set(e.pointerId,[e.clientX,e.clientY]);if(!sel)return;
   if(pts.size>1){if(base)resize(s0*gap()/base)}else{const q=item(sel);q.x+=dx/innerWidth;q.y+=dy/innerHeight;css()}},true);
 for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(pts.delete(e.pointerId)){base=0;save()}},true);
-el('button',{textContent:'🎛 Customize buttons',className:'big',onclick:open},$('pMain'));
+el('button',{textContent:'Customize buttons',className:'big',onclick:open},$('pMain'));
 setInterval(css,500);css();
 })();

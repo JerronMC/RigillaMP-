@@ -65,7 +65,7 @@ async function auth(isNew){
     if(!isNew&&(!u||u.h!==h))throw'Wrong username or password.';
     if(isNew){all[n]={salt,h};localStorage.setItem('rigmp-users',JSON.stringify(all))}
     else{delete cfg.tf;delete cfg.parts;delete cfg.acc;Object.assign(cfg,JSON.parse(localStorage.getItem('rigilla:'+n)||'{}'))}
-    window.ACC=n;save();labels();refresh();pass.value='';note.textContent='Signed in as '+n+'. Progress saves automatically.';acB.textContent='👤 '+n;
+    window.ACC=n;save();labels();refresh();pass.value='';note.textContent='Signed in as '+n+'. Progress saves automatically.';acB.textContent=''+n;
   }catch(e){note.textContent=String(e)}}
 btn('Log in',ac,()=>auth(false));btn('Sign up',ac,()=>auth(true));btn('Back',ac,()=>show('pMain'));
 
@@ -131,11 +131,11 @@ let meter;const buf=new Uint8Array(256);
 setInterval(()=>{let v=0;if(meter&&mic.enabled){meter.getByteTimeDomainData(buf);for(const x of buf)v+=(x-128)**2;v=Math.min(1,Math.max(0,Math.sqrt(v/256)-3)/25)}player.talk=(player.talk||0)*.4+v*.6},50);
 addEventListener('pointermove',e=>{const s=menu.style;s.setProperty('--ry',(4+(e.clientX/innerWidth-.5)*6)+'deg');s.setProperty('--rx',((.5-e.clientY/innerHeight)*4)+'deg')});
 const bar=el('div',{id:'net'},$('hud'));
-const mb=btn('🎤 Off',bar,async()=>{
+const mb=btn('Off',bar,async()=>{
   try{if(!mic){const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});mic=s.getAudioTracks()[0]}
     else mic.enabled=!mic.enabled;
     if(!meter){const c=new AudioContext();meter=c.createAnalyser();meter.fftSize=256;c.createMediaStreamSource(new MediaStream([mic])).connect(meter)}
-    mb.textContent=mic.enabled?'🎤 On':'🎤 Off';
+    mb.textContent=mic.enabled?'On':'Off';
     if(silent)for(const{call}of calls.values())call.peerConnection?.getSenders()[0]?.replaceTrack(track())}
   catch(e){say('Microphone blocked. Allow it in your browser.',3)}});
 const box2=input('Chat, then Enter',bar);
@@ -143,7 +143,7 @@ for(const i of[box2,code,user,pass])for(const t of['keydown','keyup'])i.addEvent
 box2.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const m=box2.value.trim();if(m){send({t:'chat',n:me(),m});chat(esc(me()),esc(m))}box2.value='';box2.blur()});
 
 const row=el('div',{className:'row'},main);
-btn('🌐 Private server',row,()=>show('pNet'));btn('🦍 Customize',row,()=>{refresh();show('pCz')});
-const acB=btn('👤 Log in',row,()=>show('pAc'));
+btn('Private server',row,()=>show('pNet'));btn('Customize',row,()=>{refresh();show('pCz')});
+const acB=btn('Log in',row,()=>show('pAc'));
 refresh();
 })();

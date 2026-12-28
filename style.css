@@ -95,3 +95,13 @@
 .editing #hud button,.editing .stick{outline:2px dashed #fff;touch-action:none}.editing .picked{outline:4px solid #3f6!important}
 #net{align-items:center}#net input{height:36px;border-radius:12px;padding:0 10px}
 #mid{top:auto!important;bottom:max(14px,env(safe-area-inset-bottom))!important}
+button svg{width:1.35em;height:1.35em;vertical-align:-.3em;margin-right:.25em;pointer-events:none}
+#top button svg,#studio button svg{margin:0}
+#bToss{position:relative;overflow:hidden;min-width:110px!important;touch-action:none}
+#bToss{background:linear-gradient(90deg,#ff5a36 var(--c,0%),#ffcf4a var(--c,0%))!important}
+#moves{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:150px;display:grid;grid-template-columns:auto auto;gap:10px}
+#tray{position:absolute;right:170px;bottom:150px;display:grid;gap:8px}#tray.hide,#score.hide{display:none}
+#tray button{padding:8px 14px;border-radius:16px!important;min-height:0!important}
+#score{position:absolute;left:50%;top:62px;translate:-50% 0;white-space:pre;padding:6px 14px;border-radius:14px;background:#102a1cdd;border:3px solid #ffd84d;box-shadow:0 5px 0 #8a5a12;font:800 14px system-ui;color:#fff}
+.card{display:flex;flex-direction:column;align-items:center;padding:14px 8px!important}.card small{font-weight:600;opacity:.75}
+#msg{top:33%!important}

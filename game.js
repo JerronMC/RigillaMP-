@@ -251,7 +251,7 @@ function setState(s){
   state=s;const playing=s==='play',paused=s==='pause';
   $('hud').classList.toggle('hide',!playing);$('menu').classList.toggle('hide',playing||s==='model');
   $('bResume').classList.toggle('hide',!paused);$('bQuit').classList.toggle('hide',!paused);
-  $('bStart').textContent=paused?'↻ Restart round':'▶ Play';$('bModel').classList.toggle('hide',paused);
+  $('bStart').textContent=paused?'Restart round':'Play';$('bModel').classList.toggle('hide',paused);
   sticks.forEach(release);for(const k in keys)keys[k]=0;
   if(!playing){climbHeld=false;if(charge>=0){charge=-1;$('bJump').textContent='⤒ Jump'}
     if(s==='menu'){if(hold&&hold.t)hold.t.held=false;hold={t:null};loose=[];drops=[]}page('pMain');if(document.pointerLockElement)document.exitPointerLock();$('msg').textContent=''}}
@@ -358,7 +358,7 @@ function checkGate(){
   const need=touchDev&&(portrait||(!full&&!fullBlocked));
   if(need&&!gated)sticks.forEach(release);
   gated=need;$('gate').style.display=need?'flex':'none';
-  $('gateText').textContent=portrait?'↻ Turn your phone sideways':'Best played fullscreen';
+  $('gateText').textContent=portrait?'Turn your phone sideways':'Best played fullscreen';
   $('bFull').style.display=$('bSkip').style.display=!portrait&&!full&&!fullBlocked?'':'none';
 }
 $('bFull').onclick=async()=>{
@@ -381,8 +381,6 @@ function playerStep(dt){
     if(up||dn||lf||rt){tx=(rt?1:0)-(lf?1:0);ty=(up?1:0)-(dn?1:0);held=true}
     const ox=h.sx,oy=h.sy,r=Math.min(1,dt*22);h.sx+=(tx-h.sx)*r;h.sy+=(ty-h.sy)*r;
     const dx=h.sx-ox,dy=h.sy-oy;
-    if(dy>.1&&ITEM.holding(i))ITEM.throw(i,dy);
-    if(ITEM.holding(i))held=false;
     const want=toWorld(a,h.side*.75+h.sx*.7,1.15+Math.min(0,h.sy)*.45,a.y+Math.max(WRIST,SHY-.15+h.sy*1.7)*m);
     if(h.grip&&!held&&!climbHeld)h.grip=null;
     if(!h.grip&&held){const b=surface(want);if(b){h.grip={block:b,p:want,n:[0,0,1]};h.p=want;a.vx*=.2;a.vz*=.2;a.vy=0;if(navigator.vibrate)navigator.vibrate(12)}}
@@ -466,7 +464,7 @@ function tags(all){
   const g=all.find(a=>a.g);
   if(g){for(const o of all)if(o!==g&&o!==player&&!o.held&&g!==player&&g.safe<=0&&Math.hypot(g.x-o.x,g.z-o.z)<2.4&&Math.abs(g.y-o.y)<3){g.safe=1.5;chat('Grinner',' caught '+o.name+'!');chat(o.name,'NOOO it got me');o.x=(Math.random()-.5)*60;o.z=(Math.random()-.5)*60}
   if(g!==player&&g.safe<=0&&Math.hypot(g.x-player.x,g.z-player.z)<1.6&&Math.abs(g.y-player.y)<2){say('The Grinner got you!');player.x=-g.x;player.z=-g.z;g.safe=3}return}
-  return;
+  if(NET.on)return;
   for(const it of all.filter(a=>a.it&&a.safe<=0))for(const a of all){
     if(a.it||a.safe>0)continue;
     const near=(p,r)=>Math.hypot(p[0]-a.x,p[2]-a.z)<r&&p[1]>a.y-.3&&p[1]<a.y+2.6;
@@ -572,7 +570,7 @@ function render(){
   const dpr=Math.min(devicePixelRatio||1,cfg.sharp===false?1.25:2)*quality*[.6,.8,1][cfg.gfx];
   const w=Math.round(innerWidth*dpr),h=Math.round(innerHeight*dpr);
   if(w!==lastW||h!==lastH){canvas.width=lastW=w;canvas.height=lastH=h}
-  gl.viewport(0,0,w,h);gl.clearColor(.62,.81,.96,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.viewport(0,0,w,h);gl.clearColor(...[[.62,.81,.96],[.98,.6,.4],[.05,.07,.18]][cfg.sky||0],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   const asp=w/h,inGame=state==='play'||state==='pause',fp=inGame&&!third;
   let cam,tgt,fov;
   if(fp){cam=eyePos();tgt=add(cam,lookDir());fov=2*Math.atan(Math.tan(cfg.fov*Math.PI/360)/Math.max(1,asp*.55))}
@@ -633,7 +631,7 @@ const ROLES=['Play: Gorilla tag','Play: Flee Grinner','Play: AS Grinner','Play: 
 cfg.role=0;cfg.mode=2;cfg.test=false;
 $('bRole').textContent=ROLES[cfg.role];
 $('bRole').onclick=()=>{cfg.role=(cfg.role+1)%7;$('bRole').textContent=ROLES[cfg.role];save()};
-$('colL').appendChild($('bClimb'));$('bClimb').textContent='✊ Grab';
+$('colL').appendChild($('bClimb'));$('bClimb').textContent='Grab';
 press('bClimb',()=>climbHeld=true,()=>climbHeld=false);
 var inLobby=false;
 var shake=0;
@@ -652,15 +650,15 @@ const LINES={near:['bro stop chasing me','u cant catch me lol','behind u!!','WAI
 const pick=l=>l[Math.random()*l.length|0];
 const SHOP=[['Green',0,GREEN],['Pink',20,[.95,.3,.6]],['Cyan',35,[.05,.7,.8]],['Gold',60,[.95,.7,.05]],['White',80,[.85,.85,.9]],['Black',100,[.08,.08,.1]]];
 if(cfg.coins===undefined)Object.assign(cfg,{coins:0,own:['Green'],skin:'Green',spd:1.3});
-function shopUI(){$('shop').innerHTML='';for(const[n,c,col]of SHOP){const b=document.createElement('button');b.textContent=n+(cfg.skin===n?' ✓':cfg.own.includes(n)?'':' 🪙'+c);b.style.borderBottom='5px solid rgb('+col.map(v=>v*255|0)+')';
+function shopUI(){$('shop').innerHTML='';for(const[n,c,col]of SHOP){const b=document.createElement('button');b.textContent=n+(cfg.skin===n?' ':cfg.own.includes(n)?'':' '+c);b.style.borderBottom='5px solid rgb('+col.map(v=>v*255|0)+')';
   b.onclick=()=>{if(!cfg.own.includes(n)){if(cfg.coins<c&&!cfg.test)return say('Not enough coins',1);if(!cfg.test)cfg.coins-=c;cfg.own.push(n)}cfg.skin=n;player.col=col;save();shopUI()};$('shop').appendChild(b)}
-  $('coins').textContent='🪙 '+cfg.coins}
+  $('coins').textContent=''+cfg.coins}
 player.col=(SHOP.find(x=>x[0]===cfg.skin)||SHOP[0])[2];
 function life(dt){if(chatT>0&&(chatT-=dt)<=0){$('chat').innerHTML='';chatLog.length=0}
   if(score>lastScore)cfg.coins+=5;if(round.tags>lastTags){cfg.coins+=10;chat(pick(bots).name,'how did u catch that')}lastScore=score;lastTags=round.tags;
   if((talk-=dt)<=0){talk=4+Math.random()*5;const b=pick(bots.filter(b=>!b.g));if(b){chat(b.name,pick(Math.hypot(b.x-player.x,b.z-player.z)<10?LINES.near:LINES.far));if(b.vy===0&&Math.random()<.4)b.vy=8}save()}
   if(player.mon!==undefined)for(const b of bots)if(Math.hypot(b.x-player.x,b.z-player.z)<(player.mon===1?3:1.8)&&b.safe<=0){b.safe=2;cfg.coins+=10;round.tags++;say(MT[player.mon]+' got '+b.name+'!');b.x=(Math.random()-.5)*60;b.z=(Math.random()-.5)*60}
-  $('hud2').textContent='🪙 '+cfg.coins+'   ⚡ '+Math.hypot(player.vx,player.vz).toFixed(0)+'   ▲ '+player.y.toFixed(0)+'m'+(cfg.test?'   TEST':'')}
+  $('hud2').textContent='Speed '+Math.hypot(player.vx,player.vz).toFixed(0)+'   Height '+player.y.toFixed(0)+'m'+(cfg.test?'   TEST':'')}
 for(const[k,v]of Object.entries({deco:true,balls:true,mons:true,shake:true,blood:true,fps:true,big:false,sharp:true,test:false}))if(cfg[k]===undefined)cfg[k]=v;
 for(const[k,label]of[['fps','FPS counter'],['shake','Screen shake'],['big','Big controls'],['sharp','Sharp graphics']]){
   const row=document.createElement('div');row.className='set';row.innerHTML=label+' <button></button>';const b=row.lastChild;
@@ -744,7 +742,7 @@ function loop(now){
   acc=Math.max(0,acc);
   render();hud();frames++;
   if(now-fpsT>=1000){const fps=Math.round(frames*1000/(now-fpsT));frames=0;fpsT=now;
-    if(state==='menu')$('info').textContent='RigillaMP [BETA] · '+fps+' FPS';
+    if(state==='menu')$('info').textContent='RigillaMP [BETA] v10.1 · '+fps+' FPS';
     if(fps<50&&quality>.55)quality-=.1;}
 }
 resetActor(player,0,0);bots.forEach(b=>resetActor(b,...b.home));
