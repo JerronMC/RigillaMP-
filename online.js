@@ -44,10 +44,10 @@ wear=(a,H,M)=>{const L=a.look;if(!L||!L.acc)return;unit=unit||upload(box(.5,.5,.
 /* shape: size, stretch, position */
 el('h2',{textContent:'Shape'},cz);
 const part=el('select',{},cz);for(const n of['head','eyes','cheeks','torso','arms'])el('option',{textContent:n,value:n},part);
-const sliders=[['Size','s',.5,1.8],['Stretch','t',.5,1.8],['Side / forward','x',-.2,.3],['Up / down','y',-.2,.3],['Depth','z',-.1,.2],['Pupil size','p',.4,1.5]].map(([n,k,min,max])=>{
+const sliders=[['Size','s',.5,1.8],['Stretch','t',.5,1.8],['Side / forward','x',-.2,.3],['Up / down','y',-.2,.3]].map(([n,k,min,max])=>{
   const row=el('label',{className:'set',textContent:n},cz),i=el('input',{type:'range',min,max,step:.02},row);
   i.oninput=()=>{const tf=cfg.tf=cfg.tf||{};(tf[part.value]=tf[part.value]||{})[k]=+i.value;apply();save()};return[i,k]});
-const sync=()=>{const p=part.value,v=(cfg.tf||{})[p]||{},d={x:0,y:0,s:p==='head'?1.15:1,t:1,z:0,p:1};sliders.forEach(([i,k])=>i.value=v[k]??d[k])};
+const sync=()=>{const p=part.value,v=(cfg.tf||{})[p]||{},d={x:0,y:0,s:p==='head'?1.15:p==='eyes'?1.3:1,t:1};sliders.forEach(([i,k])=>i.value=v[k]??d[k])};
 part.onchange=sync;
 btn('Silly shuffle',cz,()=>{cfg.tf={};for(const p of['head','eyes','cheeks','torso','arms'])cfg.tf[p]={s:.8+Math.random()*.7,t:.8+Math.random()*.6};apply();save();sync()});
 btn('Reset shape',cz,()=>{delete cfg.tf;apply();save();sync()});
@@ -82,7 +82,6 @@ function data(id,m){
   if(!m)return;
   if(id===room&&(m.t==='no'||m.t==='bye')){leave();status.textContent=m.t==='no'?'Wrong password or server full.':'The host removed you.';say(status.textContent,4);return}
   if(m.t==='peers'&&id===room){hear(peer.call(room,out()));m.ids.forEach(i=>i!==peer.id&&link(i,true));status.textContent='Connected to server '+code.value;startRound()};
-  if(m.t==='map'&&id===room)MAP.load(m.m);
   if(m.t==='chat')chat(esc(m.n),esc(m.m));
   if(m.t==='o'&&Array.isArray(m.p)&&Array.isArray(m.v))ITEM.remote(m);
   if(m.t==='tag'&&others.get(id)?.it){player.it=true;player.safe=2;say('You’re IT!')}
@@ -91,7 +90,7 @@ function data(id,m){
   for(const k of['x','y','z','yaw','head','pitch'])o[k]=num(m[k]);
   o.name=esc(m.n);o.it=!!m.it;o.hands.forEach((h,i)=>{h.p=vec(m.h?.[i]);h.want=!!m.g?.[i]});
   const L=m.look||{};o.talk=Math.min(1,Math.max(0,num(m.v)));o.look={acc:Array.isArray(L.acc)?L.acc:[],t:{}};
-  for(const k of['head','eyes','cheeks','torso','arms']){const q=L.t?.[k];if(q){const r=o.look.t[k]={};for(const[f,lo,hi]of[['s',.5,1.8],['t',.5,1.8],['x',-.2,.3],['y',-.2,.3],['z',-.1,.2],['p',.4,1.5]])if(Number.isFinite(q[f]))r[f]=Math.min(hi,Math.max(lo,q[f]))}}for(const k of['eyes','cheeks','head','torso','arms'])if(L[k])o.look[k]=vec(L[k])}
+  for(const k of['head','eyes','cheeks','torso','arms']){const q=L.t?.[k];if(q){const r=o.look.t[k]={};for(const[f,lo,hi]of[['s',.5,1.8],['t',.5,1.8],['x',-.2,.3],['y',-.2,.3]])if(Number.isFinite(q[f]))r[f]=Math.min(hi,Math.max(lo,q[f]))}}for(const k of['eyes','cheeks','head','torso','arms'])if(L[k])o.look[k]=vec(L[k])}
 const drop=id=>{conns.delete(id);others.delete(id);calls.get(id)?.a?.remove();calls.delete(id);list()};
 function hear(call){const c={call};calls.set(call.peer,c);
   call.on('stream',s=>{c.a=c.a||el('audio',{autoplay:true},document.body);c.a.srcObject=s;c.a.play().catch(()=>{})})}
@@ -100,7 +99,7 @@ const out=()=>new MediaStream([track()]);
 function wire(c,ok){c.ok=ok;conns.set(c.peer,c);c.on('close',()=>{drop(c.peer);if(!hosting&&c.peer===room&&NET.on){leave();say('Server closed',4)}});
   c.on('data',m=>{if(c.ok)return data(c.peer,m);
     if(m?.t==='auth'&&m.pw===pw.value&&!banned.has(c.peer)&&[...conns.values()].filter(x=>x.ok).length<9){
-      const ids=[...conns.values()].filter(x=>x.ok).map(x=>x.peer);c.ok=true;c.send({t:'peers',ids});c.send({t:'map',m:MAP.data()})}
+      const ids=[...conns.values()].filter(x=>x.ok).map(x=>x.peer);c.ok=true;c.send({t:'peers',ids})}
     else{c.send({t:'no'});setTimeout(()=>c.close(),300)}})}
 function link(id,voice){if(conns.has(id))return;wire(peer.connect(id),true);if(voice)hear(peer.call(id,out()))}
 function start(host){

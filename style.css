@@ -105,19 +105,3 @@ button svg{width:1.35em;height:1.35em;vertical-align:-.3em;margin-right:.25em;po
 #score{position:absolute;left:50%;top:62px;translate:-50% 0;white-space:pre;padding:6px 14px;border-radius:14px;background:#102a1cdd;border:3px solid #ffd84d;box-shadow:0 5px 0 #8a5a12;font:800 14px system-ui;color:#fff}
 .card{display:flex;flex-direction:column;align-items:center;padding:14px 8px!important}.card small{font-weight:600;opacity:.75}
 #msg{top:33%!important}
-/* v11 */
-#net input{pointer-events:auto!important;user-select:text!important;-webkit-user-select:text!important;touch-action:auto!important}
-#pMain{display:grid!important;grid-template-columns:1fr 1fr 1fr;gap:9px!important;overflow:visible!important;width:min(500px,62vw)!important}
-#pMain.hide{display:none!important}#pMain .row{display:contents}
-#pMain h1,#pMain p,#pMain #bStart,#pMain #bResume{grid-column:1/-1}
-#pMain h1{font-size:34px!important;word-spacing:6px}#pMain h1 br{display:none}
-#pMain button{font-size:13px!important;padding:8px 6px!important;margin:0}#pMain button svg{display:block;margin:0 auto 2px}#pMain .big{font-size:14px!important}#pMain #bStart{font-size:18px!important}#pMain #bStart svg{display:inline}
-#tray{background:none;top:64px;bottom:auto;right:110px;grid-template-columns:repeat(3,auto);width:max-content}
-#mapbar{position:absolute;left:50%;top:96px;translate:-50% 0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:min(520px,70vw)}
-#mapbar.hide{display:none}#mapbar>*{pointer-events:auto;min-height:36px!important;border-radius:12px!important;padding:4px 10px;font-weight:800}#mapbar input{width:110px;user-select:text}
-#pAc input{font-size:16px;padding:12px!important;border:3px solid #ffd84d;background:#fff}
-#pMain{grid-template-columns:repeat(4,1fr);width:min(520px,66vw)!important;transform:none;gap:8px!important;padding:12px!important;align-content:start}
-#pMain>*{transform:none!important}#pMain h1{font-size:30px!important;text-align:center}#pMain p{font-size:11px;text-align:center}
-#pMain button svg{display:inline!important;margin:0 3px 0 0!important}#pMain button{min-height:40px;font-size:12px!important;line-height:1.1}
-#pMain #bStart{padding:8px!important}
-.screen{background:linear-gradient(90deg,#070b1ce6,#141f4580 55%,#0000 75%)!important}
