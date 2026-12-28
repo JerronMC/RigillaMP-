@@ -9,14 +9,14 @@ const input=(ph,par,type='text')=>el('input',{placeholder:ph,type,maxLength:80},
 
 /* customize + cosmetics */
 const rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255);
-const looks=()=>{const r={acc:cfg.acc||[]};for(const k in cfg.parts||{})r[k]=rgb(cfg.parts[k]);return r};
+const looks=()=>{const r={acc:cfg.acc||[],t:cfg.tf||{}};for(const k in cfg.parts||{})r[k]=rgb(cfg.parts[k]);return r};
 const apply=()=>player.look=looks();
 const cz=panel('pCz','Customize gorilla');
 const pickers=[['Eyes','eyes','#05040a'],['Cheeks','cheeks','#ff6180'],['Head','head','#2ba809'],['Torso','torso','#2ba809'],['Arms','arms','#2ba809']].map(([n,k,d])=>{
   const row=el('label',{className:'set',textContent:n+' '},cz),i=el('input',{type:'color',value:d},row);
   i.oninput=()=>{(cfg.parts=cfg.parts||{})[k]=i.value;apply();save()};return[i,k,d]});
 el('h2',{textContent:'Cosmetics (free, pick any)'},cz);
-const itemBox=el('div',{},cz);let items=[];
+const itemBox=el('div',{className:'items'},cz);let items=[];
 const refresh=()=>{items.forEach(b=>b.classList.toggle('on2',(cfg.acc||[]).includes(b.textContent)));
   pickers.forEach(([i,k,d])=>i.value=(cfg.parts||{})[k]||d);apply()};
 const addItems=list=>{items=list.map(n=>btn(n,itemBox,()=>{const a=cfg.acc||[];cfg.acc=a.includes(n)?a.filter(x=>x!==n):[...a,n];refresh();save()}));refresh()};
@@ -36,10 +36,22 @@ wear=(a,H,M)=>{const L=a.look;if(!L||!L.acc)return;unit=unit||upload(box(.5,.5,.
     if(has('Sunglasses'))B(s*.2,.02,.56,.3,.18,.04,k);
     if(has('Nerd glasses')){for(const y of[-.11,.13])B(s*.2,y,.58,.3,.04,.03,k);for(const x of[.07,.33])B(s*x,.01,.58,.04,.27,.03,k)}
     if(has('Rabbit teeth'))B(s*.055,-.39,.52,.1,.2,.05,[1.4,1.4,1.3]);
-    if(has('Bow tie'))O(s*.13,2.2,.45,.24,.16,.1,red,M);
-    if(has('School backpack'))B(s*.3,2.2,.02,.09,.75,.85,[.1,.15,.4],M)}
+    if(has('Bow tie'))O(s*.13,2.2,.68,.24,.16,.1,red,M);
+    if(has('School backpack'))B(s*.4,2.2,.02,.1,.75,1.3,[.1,.15,.4],M)}
   if(has('Nerd glasses')||has('Sunglasses'))B(0,.05,.58,.12,.04,.03,k);
-  if(has('School backpack')){B(0,1.95,-.6,.75,.85,.4,[.1,.3,.8],M);B(0,1.75,-.83,.5,.32,.1,gold,M)}};
+  if(has('School backpack')){B(0,1.95,-.85,.75,.85,.4,[.1,.3,.8],M);B(0,1.75,-1.08,.5,.32,.1,gold,M)}};
+
+/* shape: size, stretch, position */
+el('h2',{textContent:'Shape'},cz);
+const part=el('select',{},cz);for(const n of['head','eyes','cheeks','torso','arms'])el('option',{textContent:n,value:n},part);
+const sliders=[['Size','s',.5,1.8],['Stretch','t',.5,1.8],['Side / forward','x',-.2,.3],['Up / down','y',-.2,.3]].map(([n,k,min,max])=>{
+  const row=el('label',{className:'set',textContent:n},cz),i=el('input',{type:'range',min,max,step:.02},row);
+  i.oninput=()=>{const tf=cfg.tf=cfg.tf||{};(tf[part.value]=tf[part.value]||{})[k]=+i.value;apply();save()};return[i,k]});
+const sync=()=>{const p=part.value,v=(cfg.tf||{})[p]||{},d={x:0,y:0,s:p==='head'?1.15:p==='eyes'?1.3:1,t:1};sliders.forEach(([i,k])=>i.value=v[k]??d[k])};
+part.onchange=sync;
+btn('Silly shuffle',cz,()=>{cfg.tf={};for(const p of['head','eyes','cheeks','torso','arms'])cfg.tf[p]={s:.8+Math.random()*.7,t:.8+Math.random()*.6};apply();save();sync()});
+btn('Reset shape',cz,()=>{delete cfg.tf;apply();save();sync()});
+sync();
 
 /* local accounts */
 const ac=panel('pAc','Log in or sign up'),user=input('Username',ac),pass=input('Password',ac,'password'),note=el('p',{textContent:'Accounts and saves stay in this browser on this device.'},ac);
@@ -52,7 +64,7 @@ async function auth(isNew){
     const salt=u?u.salt:String(Math.random()),h=await hash(salt+pass.value);
     if(!isNew&&(!u||u.h!==h))throw'Wrong username or password.';
     if(isNew){all[n]={salt,h};localStorage.setItem('rigmp-users',JSON.stringify(all))}
-    else{delete cfg.parts;delete cfg.acc;Object.assign(cfg,JSON.parse(localStorage.getItem('rigilla:'+n)||'{}'))}
+    else{delete cfg.tf;delete cfg.parts;delete cfg.acc;Object.assign(cfg,JSON.parse(localStorage.getItem('rigilla:'+n)||'{}'))}
     window.ACC=n;save();labels();refresh();pass.value='';note.textContent='Signed in as '+n+'. Progress saves automatically.';acB.textContent='👤 '+n;
   }catch(e){note.textContent=String(e)}}
 btn('Log in',ac,()=>auth(false));btn('Sign up',ac,()=>auth(true));btn('Back',ac,()=>show('pMain'));
@@ -68,12 +80,14 @@ function data(id,m){
   if(!m)return;
   if(m.t==='peers'&&id===room)m.ids.forEach(i=>i!==peer.id&&link(i,true));
   if(m.t==='chat')chat(esc(m.n),esc(m.m));
+  if(m.t==='o'&&Array.isArray(m.p)&&Array.isArray(m.v))ITEM.remote(m);
   if(m.t==='tag'&&others.get(id)?.it){player.it=true;player.safe=2;say('You’re IT!')}
   if(m.t!=='s')return;
   let o=others.get(id);if(!o){o=Object.assign(mk(0,0,[.04,.36,.85],0),{gone:[],stretch:[0,0,0],safe:0});others.set(id,o);chat(esc(m.n),'joined')}
   for(const k of['x','y','z','yaw','head','pitch'])o[k]=num(m[k]);
   o.name=esc(m.n);o.it=!!m.it;o.hands.forEach((h,i)=>{h.p=vec(m.h?.[i]);h.want=!!m.g?.[i]});
-  const L=m.look||{};o.look={acc:Array.isArray(L.acc)?L.acc:[]};for(const k of['eyes','cheeks','head','torso','arms'])if(L[k])o.look[k]=vec(L[k])}
+  const L=m.look||{};o.talk=Math.min(1,Math.max(0,num(m.v)));o.look={acc:Array.isArray(L.acc)?L.acc:[],t:{}};
+  for(const k of['head','eyes','cheeks','torso','arms']){const q=L.t?.[k];if(q){const r=o.look.t[k]={};for(const[f,lo,hi]of[['s',.5,1.8],['t',.5,1.8],['x',-.2,.3],['y',-.2,.3]])if(Number.isFinite(q[f]))r[f]=Math.min(hi,Math.max(lo,q[f]))}}for(const k of['eyes','cheeks','head','torso','arms'])if(L[k])o.look[k]=vec(L[k])}
 const drop=id=>{conns.delete(id);others.delete(id);calls.get(id)?.a?.remove();calls.delete(id)};
 function hear(call){const c={call};calls.set(call.peer,c);
   call.on('stream',s=>{c.a=c.a||el('audio',{autoplay:true},document.body);c.a.srcObject=s;c.a.play().catch(()=>{})})}
@@ -88,23 +102,28 @@ function start(host){
   leave();const ctx=new AudioContext();silent=ctx.createMediaStreamDestination().stream;
   room='rigillamp-'+c;peer=host?new Peer(room):new Peer();status.textContent='Connecting…';
   peer.on('open',()=>{NET.on=true;code.value=c;status.textContent='In room '+c+(host?'. Share this code.':'.');
-    if(!host)link(room,true);startRound();if(host)player.it=true;say('Room '+c,4)});
+    if(!host)link(room,true);startRound();say('Room '+c,4)});
   peer.on('connection',k=>{wire(k);if(host)k.on('open',()=>k.send({t:'peers',ids:[...conns.keys()]}))});
   peer.on('call',k=>{k.answer(out());hear(k)});
   peer.on('error',e=>{status.textContent='Connection failed: '+e.type;say(status.textContent,4)})}
 function leave(){peer?.destroy();peer=null;NET.on=false;for(const id of[...conns.keys(),...calls.keys()])drop(id)}
 btn('Create room',on,()=>start(true));btn('Join room',on,()=>start(false));btn('Leave room',on,()=>{leave();status.textContent='You left the room.'});btn('Back',on,()=>show('pMain'));
 setInterval(()=>{if(NET.on&&state!=='menu')send({t:'s',n:me(),x:player.x,y:player.y,z:player.z,yaw:player.yaw,head:player.head,pitch:player.pitch,it:player.it,
-  h:player.hands.map(h=>h.p),g:player.hands.map(h=>h.want),look:player.look})},66);
+  h:player.hands.map(h=>h.p),g:player.hands.map(h=>h.want),look:player.look,v:player.talk||0})},66);
+NET.send=send;
 NET.list=()=>[...others.values()];
 NET.tags=()=>{if(!player.it||player.safe>0)return;
   for(const[id,o]of others)if(!o.it&&Math.abs(o.y-player.y)<2&&player.hands.some(h=>Math.hypot(h.p[0]-o.x,h.p[2]-o.z)<.9)){
     conns.get(id).send({t:'tag'});player.it=false;o.it=true;player.safe=2;say('Tag! You got '+o.name);return}};
 
+let meter;const buf=new Uint8Array(256);
+setInterval(()=>{let v=0;if(meter&&mic.enabled){meter.getByteTimeDomainData(buf);for(const x of buf)v+=(x-128)**2;v=Math.min(1,Math.max(0,Math.sqrt(v/256)-3)/25)}player.talk=(player.talk||0)*.4+v*.6},50);
+addEventListener('pointermove',e=>{const s=menu.style;s.setProperty('--ry',(4+(e.clientX/innerWidth-.5)*6)+'deg');s.setProperty('--rx',((.5-e.clientY/innerHeight)*4)+'deg')});
 const bar=el('div',{id:'net'},$('hud'));
 const mb=btn('🎤 Off',bar,async()=>{
   try{if(!mic){const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});mic=s.getAudioTracks()[0]}
     else mic.enabled=!mic.enabled;
+    if(!meter){const c=new AudioContext();meter=c.createAnalyser();meter.fftSize=256;c.createMediaStreamSource(new MediaStream([mic])).connect(meter)}
     mb.textContent=mic.enabled?'🎤 On':'🎤 Off';
     if(silent)for(const{call}of calls.values())call.peerConnection?.getSenders()[0]?.replaceTrack(track())}
   catch(e){say('Microphone blocked. Allow it in your browser.',3)}});

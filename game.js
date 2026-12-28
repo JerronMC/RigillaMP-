@@ -224,6 +224,7 @@ function resetActor(a,x,z){a.x=x;a.z=z;a.y=a.vx=a.vy=a.vz=0;a.it=false;a.safe=0;
 const touchDev=matchMedia('(pointer:coarse)').matches;
 const cfg={sens:1,fov:85,neck:70,grabToggle:true,invert:false,bob:true,mouth:false,gfx:1,mode:0,diff:1};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('rigilla')||'{}'))}catch(e){}
+var ITEM={grab:()=>false,holding:()=>false,throw(){},step(){}};
 var NET={on:false,list:()=>[],tags(){}},wear=()=>{};
 const save=()=>{try{localStorage.setItem(window.ACC?'rigilla:'+ACC:'rigilla',JSON.stringify(cfg))}catch(e){}};
 const MODES=['Classic','Infection','Free roam'],DIFFS=['Easy','Normal','Hard'],GFX=['Low','Medium','High'];
@@ -255,7 +256,7 @@ function startRound(){
   player.g=cfg.role===2;player.mon=cfg.role>2?cfg.role-3:undefined;player.it=player.g||cfg.role>2;if(player.mon!==undefined)third=true;else third=false;score=0;rush=0;bananas=spots();
   document.querySelectorAll('.gr').forEach(e=>e.classList.toggle('hide',!player.g));
   round={t:0,safe:0,tags:0};setAuto(false);syncGrab();setState('play');
-  say(cfg.mode===2?'Free roam — go climb!':NET.on?'Online match':bots[0].name+' is IT. Run!',2.6);}
+  say(cfg.mode===2?'Free roam — go climb!':'Grab stuff and throw it!',2.6);}
 $('bStart').onclick=startRound;
 $('bResume').onclick=()=>setState('play');
 $('bQuit').onclick=()=>{bots.forEach(b=>resetActor(b,...b.home));resetActor(player,0,0);player.yaw=player.head=0;player.pitch=0;setState('menu')};
@@ -273,6 +274,7 @@ const eyePos=()=>[player.x+Math.sin(player.head)*.45,player.y+((3.22*SIZE)-HUNCH
 function syncGrab(){const[L,Rr]=player.hands;$('bGL').classList.toggle('on',L.want);$('bGR').classList.toggle('on',Rr.want);$('bGrab').classList.toggle('on',L.want&&Rr.want)}
 function setGrab(i,on){
   const a=player,h=a.hands[i];if(on===h.want)return;h.want=on;
+  if(ITEM.grab(i,on)){syncGrab();return}
   if(!on){if(h.grip){h.grip=null;h.planted=false}syncGrab();return}
   const d=lookDir(),o=eyePos(),right=[-Math.cos(a.head),0,Math.sin(a.head)];
   const hit=raycast(add(o,scl(right,h.side*.5)),d,2.5)||raycast(toWorld(a,h.side*SHX,0,a.y+SHY),d,REACH+.3);
@@ -372,6 +374,8 @@ function playerStep(dt){
     if(up||dn||lf||rt){tx=(rt?1:0)-(lf?1:0);ty=(up?1:0)-(dn?1:0);held=true}
     const ox=h.sx,oy=h.sy,r=Math.min(1,dt*22);h.sx+=(tx-h.sx)*r;h.sy+=(ty-h.sy)*r;
     const dx=h.sx-ox,dy=h.sy-oy;
+    if(dy>.1&&ITEM.holding(i))ITEM.throw(i,dy);
+    if(ITEM.holding(i))held=false;
     const want=toWorld(a,h.side*.75+h.sx*.7,1.15+Math.min(0,h.sy)*.45,a.y+Math.max(WRIST,SHY-.15+h.sy*1.7)*m);
     if(h.grip&&!held&&!climbHeld)h.grip=null;
     if(!h.grip&&held){const b=surface(want);if(b){h.grip={block:b,p:want,n:[0,0,1]};h.p=want;a.vx*=.2;a.vz*=.2;a.vy=0;if(navigator.vibrate)navigator.vibrate(12)}}
@@ -398,7 +402,8 @@ function playerStep(dt){
     const sp=Math.hypot(a.vx,a.vz);if(sp>17){a.vx*=17/sp;a.vz*=17/sp}
     physics(a,dt,true);
   }
-  a.yaw+=wrap(a.head-a.yaw)*Math.min(1,dt*10);a.lift=0;
+  const d=wrap(a.head-a.yaw),lim=cfg.neck*Math.PI/180;
+  if(Math.abs(d)>lim)a.yaw+=d-Math.sign(d)*lim;else if(Math.hypot(a.vx,a.vz)>1)a.yaw+=d*Math.min(1,dt*3);a.lift=0;
 }
 function physics(a,dt,gravity=true){
   a.x+=a.vx*dt;a.z+=a.vz*dt;
@@ -454,7 +459,7 @@ function tags(all){
   const g=all.find(a=>a.g);
   if(g){for(const o of all)if(o!==g&&o!==player&&!o.held&&g!==player&&g.safe<=0&&Math.hypot(g.x-o.x,g.z-o.z)<2.4&&Math.abs(g.y-o.y)<3){g.safe=1.5;chat('Grinner',' caught '+o.name+'!');chat(o.name,'NOOO it got me');o.x=(Math.random()-.5)*60;o.z=(Math.random()-.5)*60}
   if(g!==player&&g.safe<=0&&Math.hypot(g.x-player.x,g.z-player.z)<1.6&&Math.abs(g.y-player.y)<2){say('The Grinner got you!');player.x=-g.x;player.z=-g.z;g.safe=3}return}
-  if(NET.on)return NET.tags();
+  return;
   for(const it of all.filter(a=>a.it&&a.safe<=0))for(const a of all){
     if(a.it||a.safe>0)continue;
     const near=(p,r)=>Math.hypot(p[0]-a.x,p[2]-a.z)<r&&p[1]>a.y-.3&&p[1]<a.y+2.6;
@@ -505,41 +510,52 @@ function limb(from,to,hint){
 function gorilla(a,shells,fp){
   if(a.mon!==undefined){if(!fp)monster(a.mon,a.x,a.y,a.z,a.yaw);return}
   const col=a.g?[.27,.24,.31]:a.it?IT:a.col,fwd=[Math.sin(a.yaw),0,Math.cos(a.yaw)],right=[-Math.cos(a.yaw),0,Math.sin(a.yaw)];
-  const y=a.y+a.lift;shells=0;const LK=a.look||{},pc=k=>a.it?IT:(LK[k]||a.col);
+  const y=a.y+a.lift;shells=0;
+  const TF=k=>Object.assign({x:0,y:0,s:k==='head'?1.15:k==='eyes'?1.3:1,t:1},(a.look&&a.look.t||{})[k]);
+  const th=TF('head'),te=TF('eyes'),tc=TF('cheeks'),tt=TF('torso'),ta=TF('arms'),talk=a.talk||0;
+  a.sh=a.sh===undefined?a.head:a.sh+wrap(a.head-a.sh)*.25;const tilt=clamp(wrap(a.head-a.sh)*.5,-.3,.3);const LK=a.look||{},pc=k=>a.it?IT:(LK[k]||a.col);
   G=a.g?new Float32Array([2,0,0,0,0,2,0,0,0,0,2,0,-a.x,-a.y,-a.z,1]):null;
   gl.uniform2f(U.uSwing,0,0);gl.uniform2f(U.uLift,0,0);
-  const M=modelMat(a.x,y-HUNCH,a.z,a.yaw,SIZE);
+  const M=mul(modelMat(a.x,y-HUNCH,a.z,a.yaw,SIZE),new Float32Array([tt.s,0,0,0,0,tt.s*tt.t,0,0,0,0,tt.s,0,tt.x,1.9*(1-tt.s*tt.t)+tt.y,0,1]));
   for(let i=0;i<=shells;i++){const t=0;draw(a.g?gTorso:torsoM,M,a.g?6:0,pc('torso'),t,.042)}
   for(const h of a.hands){
     const k=h.side<0?0:1;if(a.gone[k]){stump(toWorld({x:a.x,z:a.z,yaw:a.yaw},h.side*SHX,0,y+SHY),.2);continue}
-    const s=toWorld({x:a.x,z:a.z,yaw:a.yaw},h.side*SHX,0,y+SHY);
-    AL=(a.g?1.45:1)+a.stretch[k]*1.3;
+    const s=toWorld({x:a.x,z:a.z,yaw:a.yaw},h.side*(SHX+.18+ta.x),0,y+SHY+ta.y);
+    AL=ta.t;
     const tp=a.g?[(h.p[0]+a.x)/2,(h.p[1]+a.y)/2,(h.p[2]+a.z)/2]:h.p;
     const pole=add(add(scl(fwd,-1),scl(right,h.side*.8)),[0,.15,0]);
     const{e,w}=solveArm(s,tp,pole);
-    const U1=limb(s,e,fwd),U2=limb(e,w,fwd);
+    const thick=at([0,0,0],ta.s,1,ta.s),U1=mul(limb(s,e,fwd),thick),U2=mul(limb(e,w,fwd),thick);
     for(let i=0;i<=shells;i++){const t=0;draw(a.g?gUpper:upperM,U1,6,pc('arms'),t,.042);draw(a.g?gFore:foreM,U2,6,pc('arms'),t,.036)}
     let Z=fwd;if(h.grip&&h.grip.n[1]===0)Z=scl(h.grip.n,-1);
     const Y=norm(add([0,1,0],scl(norm(sub(e,w)),.35))),Zo=norm(sub(Z,scl(Y,dot(Z,Y))));
     const closed=h.want||(h.planted&&!h.grip);
-    draw(a.g?gHand:(closed?handFist:handOpen)[k],basis(cross(Y,Zo),Y,Zo,w),a.g?6:7,a.g?col:[.3,.29,.31]);
+    draw(a.g?gHand:(closed?handFist:handOpen)[k],basis(cross(Y,Zo),Y,Zo,w,SIZE*ta.s),a.g?6:7,a.g?col:[.3,.29,.31]);
   }
   AL=1;if(a.gone[2])stump([a.x,y-HUNCH+2.8*SIZE,a.z],.22);
   if(fp||a.gone[2]){G=null;return}
   // head: turns and tilts on the neck, independent of the body
-  const cy=Math.cos(a.head),sy=Math.sin(a.head),p=a.pitch*.8,cp=Math.cos(p),sp=Math.sin(p);
+  const cy=Math.cos(a.sh),sy=Math.sin(a.sh),p=a.pitch*.8,cp=Math.cos(p),sp=Math.sin(p);
   const X=[cy,0,-sy],Y=[-sy*sp,cp,-cy*sp],Z=[sy*cp,sp,cy*cp];
   const neck=[a.x+fwd[0]*.04,y-HUNCH+2.82*SIZE,a.z+fwd[2]*.04];
-  const C=add(add(neck,scl(Y,.34*SIZE+a.stretch[2]*1.2)),scl(Z,.05*SIZE));
-  const H=basis(X,Y,Z,C,SIZE*1.08);
+  const C=add(add(neck,scl(Y,(.34+th.y+.45*(th.s*th.t-1))*SIZE)),scl(Z,(.05+th.x)*SIZE));
+  const Xr=add(scl(X,Math.cos(tilt)),scl(Y,Math.sin(tilt))),Yr=add(scl(Y,Math.cos(tilt)),scl(X,-Math.sin(tilt)));
+  const H=basis(Xr,scl(Yr,th.t),Z,C,SIZE*1.08*th.s);
   if(a.stretch[2]>0){draw(upperM,limb(C,neck,Z),6,col);veins(neck,C,a.stretch[2])}
   gl.uniform1f(U.uMouth,cfg.mouth?1:0);
   for(let i=0;i<=shells;i++){const t=0;draw(headM,H,1,pc('head'),t,.038)}
   const blink=((time+a.blink)%4.2)<.12?.12:1;
-  for(const sd of[-1,1]){
-    draw(ballM,mul(H,at([sd*.2,.01,.43],.66,.8*blink,.55)),7,LK.eyes||[.02,.015,.03]);
-    draw(ballM,mul(H,at([sd*.2-.03,.055,.515],.19,.2*blink,.1)),7,[2.5,2.5,2.5]);
-    draw(ballM,mul(H,at([sd*.31,-.17,.43],.65,.38,.25)),7,LK.cheeks||[1,.38,.5])}
+  const E=te.s*(1+talk*.25),B=(x,y,z,w,h,d,c)=>draw(ballM,mul(H,at([x,y,z],w,h,d)),7,c);
+  for(const sd of[-1,1]){const ex=sd*(.2+te.x),ey=.01+te.y;
+    B(ex,ey,.43,.66*E,.8*E*te.t*blink,.55,LK.eyes||[.02,.015,.03]);
+    B(ex-.03*E,ey+.045*E,.515,.22*E,.23*E*blink,.1,[2.5,2.5,2.5]);
+    B(ex+.035*E,ey-.04*E,.515,.1*E,.1*E*blink,.1,[2.5,2.5,2.5]);
+    B(sd*(.31+tc.x),-.17+tc.y,.43,.65*tc.s,.38*tc.s*tc.t,.25,LK.cheeks||[1,.38,.5]);
+    B(ex,ey+.17*E+talk*.07,.49,.6,.12,.2,[.03,.02,.02]);
+    B(sd*.07,.56,0,.22,.9,.22,pc('head'))}
+  B(0,.62,.03,.2,1.1,.2,pc('head'));
+  if(talk>.05){B(0,-.34,.52,.9+talk*.3,.15+talk*.9,.3,[.12,0,.02]);B(0,-.36-talk*.05,.55,.55,.1+talk*.3,.25,[1,.35,.45])}
+  else if((time+a.blink)%9<1.2)B(.04,-.37,.53,.4,.5,.2,[1,.35,.45]);
   wear(a,H,M);
   if(cfg.mouth)draw(lips,H,3,[.62,.19,.22]);
   G=null;
@@ -553,8 +569,8 @@ function render(){
   const asp=w/h,inGame=state==='play'||state==='pause',fp=inGame&&!third;
   let cam,tgt,fov;
   if(fp){cam=eyePos();tgt=add(cam,lookDir());fov=2*Math.atan(Math.tan(cfg.fov*Math.PI/360)/Math.max(1,asp*.55))}
-  else if(inGame){fov=.85;const d=lookDir();tgt=[player.x,player.y+2,player.z];
-    const hit=raycast(tgt,scl(d,-1),7);const dist=hit?Math.max(1,Math.hypot(...sub(hit.p,tgt))-.3):7;
+  else if(inGame){fov=.85;const d=lookDir();const cx=cfg.cx||0;tgt=[player.x-Math.cos(player.head)*cx,player.y+2+(cfg.cy||0),player.z+Math.sin(player.head)*cx];
+    const hit=raycast(tgt,scl(d,-1),cfg.cd||7);const dist=hit?Math.max(1,Math.hypot(...sub(hit.p,tgt))-.3):cfg.cd||7;
     cam=sub(tgt,scl(d,dist));cam[1]=Math.max(.3,cam[1])}
   else{fov=.75;const yaw=player.yaw+orbit+(state==='menu'?Math.sin(time*.4)*.5:0),d=9*Math.max(1,.8/asp);
     const shift=state==='menu'&&asp>1.2?2.1:0;
@@ -607,14 +623,14 @@ function hud(){
 /* ---------- Grinner ---------- */
 var G=null,AL=1,hold={t:null},loose=[],drops=[],charge=-1,climbHeld=false,speed=4.5,spikeM,gHeadM;
 const ROLES=['Play: Gorilla tag','Play: Flee Grinner','Play: AS Grinner','Play: Weeping Angel','Play: Mannequin','Play: Chainsaw Brute','Play: Broken Eater'];
-cfg.role=0;cfg.mode=0;cfg.test=false;
+cfg.role=0;cfg.mode=2;cfg.test=false;
 $('bRole').textContent=ROLES[cfg.role];
 $('bRole').onclick=()=>{cfg.role=(cfg.role+1)%7;$('bRole').textContent=ROLES[cfg.role];save()};
 $('colL').appendChild($('bClimb'));$('bClimb').textContent='✊ Grab';
 press('bClimb',()=>climbHeld=true,()=>climbHeld=false);
 var inLobby=false;
 var shake=0;
-function grinStep(dt){if(!NET.on)life(dt);if(charge>=0)charge=-1}
+function grinStep(dt){ITEM.step(dt);if(!NET.on)life(dt);if(charge>=0)charge=-1}
 const at=(p,x,y,z)=>new Float32Array([x,0,0,0,0,y,0,0,0,0,z,0,p[0],p[1],p[2],1]);
 function orient(p,d,s){const X=norm(cross(d,Math.abs(d[1])>.9?[1,0,0]:[0,1,0])),Z=cross(X,d);return basis(X,d,Z,p,s)}
 function spikeAt(p,d,s){draw(coneM,orient(p,d,s),7,[.75,.72,.62])}
@@ -690,9 +706,9 @@ function handSDF(side,fist){return(x,y,z)=>{
   d=smin(d,smin(cone(x,y,z,a,b,.07,.053),cone(x,y,z,b,c,.053,.04),.015),.03);
   return d}}
 function build(){
-  torsoM=upload(polygonise(torso,[-1,.9,-.6],[1,2.95,.6],.05));
-  upperM=upload(polygonise((x,y,z)=>smin(cone(x,y,z,[0,0,0],[0,-1.29,0],.25,.175),ell(x,y+.55,z-.03,.23,.42,.23),.1),[-.32,-1.52,-.32],[.32,.3,.32],.045));
-  foreM=upload(polygonise((x,y,z)=>smin(smin(Math.hypot(x,y,z)-.2,cone(x,y,z,[0,0,0],[0,-1.21,0],.17,.125),.07),ell(x,y+.38,z,.215,.36,.215),.09),[-.28,-1.4,-.28],[.28,.26,.28],.04));
+  torsoM=upload(polygonise((x,y,z)=>smin(torso(x/1.35,y,z/1.45),ell(x,y-1.75,z-.12,.8,.65,.68),.25),[-1.4,.85,-.95],[1.4,3,1],.055));
+  upperM=upload(polygonise((x,y,z)=>smin(cone(x,y,z,[0,0,0],[0,-1.29,0],.36,.29),ell(x,y+.55,z-.03,.37,.55,.37),.15),[-.45,-1.65,-.45],[.45,.45,.45],.045));
+  foreM=upload(polygonise((x,y,z)=>smin(smin(Math.hypot(x,y,z)-.3,cone(x,y,z,[0,0,0],[0,-1.21,0],.28,.21),.1),ell(x,y+.45,z,.34,.52,.34),.12),[-.42,-1.5,-.42],[.42,.38,.42],.04));
   handOpen=[-1,1].map(s=>upload(polygonise(handSDF(s,false),[-.4,-.56,-.16],[.4,.16,.2],.024)));
   handFist=[-1,1].map(s=>upload(polygonise(handSDF(s,true),[-.3,-.44,-.16],[.3,.16,.26],.024)));
   headM=upload(polygonise(headSDF,[-.82,-.68,-.68],[.82,.74,.74],.036));
