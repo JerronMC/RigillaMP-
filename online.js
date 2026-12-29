@@ -132,7 +132,7 @@ setInterval(()=>{let v=0;if(meter&&mic.enabled){meter.getByteTimeDomainData(buf)
 addEventListener('pointermove',e=>{const s=menu.style;s.setProperty('--ry',(4+(e.clientX/innerWidth-.5)*6)+'deg');s.setProperty('--rx',((.5-e.clientY/innerHeight)*4)+'deg')});
 const bar=el('div',{id:'net'},$('hud'));
 const mb=btn('Off',bar,async()=>{
-  try{if(!mic){const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});mic=s.getAudioTracks()[0]}
+  try{if(!mic){const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});mic=cartoon(s)}
     else mic.enabled=!mic.enabled;
     if(!meter){const c=new AudioContext();meter=c.createAnalyser();meter.fftSize=256;c.createMediaStreamSource(new MediaStream([mic])).connect(meter)}
     mb.textContent=mic.enabled?'On':'Off';
@@ -147,3 +147,9 @@ btn('Private server',row,()=>show('pNet'));btn('Customize',row,()=>{refresh();sh
 const acB=btn('Log in',row,()=>show('pAc'));
 refresh();
 })();
+
+function cartoon(s){const c=new AudioContext(),f=(type,v)=>{const n=c.createBiquadFilter();n.type=type;n.frequency.value=v;return n};
+  const p=c.createScriptProcessor(1024,1,1),d=c.createMediaStreamDestination(),ring=new Float32Array(8192),N=1600;let w=0,ph=0,g=0;
+  p.onaudioprocess=e=>{const x=e.inputBuffer.getChannelData(0),y=e.outputBuffer.getChannelData(0);let m=0;for(const v of x)m+=v*v;const open=Math.sqrt(m/x.length)>.012?1:0;
+    for(let i=0;i<x.length;i++){ring[w&8191]=x[i];ph=(ph+.4/N)%1;let o=0;for(const q of[ph,(ph+.5)%1])o+=ring[(w-((1-q)*N|0)-2)&8191]*Math.sin(Math.PI*q)**2;g+=(open-g)*.003;y[i]=o*g;w++}};
+  c.createMediaStreamSource(s).connect(f('highpass',140)).connect(f('lowpass',6000)).connect(p).connect(d);return d.stream.getAudioTracks()[0]}

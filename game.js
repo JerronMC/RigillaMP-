@@ -23,7 +23,7 @@ function ell(x,y,z,rx,ry,rz){const k0=Math.hypot(x/rx,y/ry,z/rz),k1=Math.hypot(x
 function cone(x,y,z,a,b,ra,rb){const bx=b[0]-a[0],by=b[1]-a[1],bz=b[2]-a[2],px=x-a[0],py=y-a[1],pz=z-a[2];
   const t=clamp((px*bx+py*by+pz*bz)/(bx*bx+by*by+bz*bz),0,1);return Math.hypot(px-bx*t,py-by*t,pz-bz*t)-(ra+(rb-ra)*t)}
 
-const profile=[[1.0,.50],[1.12,.57],[1.45,.565],[1.85,.57],[2.15,.63],[2.4,.78],[2.6,.74],[2.8,.52],[2.95,.36]];
+const profile=[[1.0,.30],[1.15,.43],[1.45,.48],[1.85,.56],[2.15,.72],[2.4,.86],[2.6,.82],[2.8,.58],[2.95,.34]];
 function halfW(y){if(y<=profile[0][0])return profile[0][1];for(let i=1;i<profile.length;i++){const[a,b]=profile[i-1],[c,d]=profile[i];if(y<=c)return b+(d-b)*(y-a)/(c-a)}return profile[profile.length-1][1]}
 function torso(x,y,z){const w=halfW(y),d=.40+.04*smooth(1.6,2.3,y);
   const side=(Math.hypot(x/w,z/d)-1)*Math.min(w,d);
@@ -40,13 +40,14 @@ const bodySDF=(x,y,z)=>smin(torso(x,y,z),arm(x,y,z),.14);
 
 /* head, in head-local space (origin = head centre) */
 function headSDF(x,y,z){const ax=Math.abs(x);
-  let d=ell(x,y-.11,z+.03,.60,.53,.52);
-  d=smin(d,ell(x,y+.17,z-.03,.50,.40,.46),.14);
-  d=smin(d,ell(ax-.57,y+.04,z+.05,.15,.21,.13),.07);              // ears
-  d=smin(d,cone(ax,y,z,[0,.19,.42],[.33,.22,.36],.095,.085),.08); // brow ridge
-  d=smax(d,-(Math.hypot(ax-.215,y-.005,z-.55)-.165),.035);        // eye sockets
-  d=smin(d,ell(x,y+.27,z-.36,.30,.215,.21),.09);                  // muzzle
-  d=smin(d,ell(x,y+.13,z-.51,.115,.082,.08),.045);                // nose
+  let d=ell(x,y-.09,z+.02,.58,.57,.52);
+  d=smin(d,ell(x,y+.17,z-.03,.51,.39,.46),.18);
+  d=smin(d,ell(ax-.57,y-.08,z+.06,.11,.14,.08),.04);              // small ears
+  d=smin(d,cone(ax,y,z,[0,.21,.44],[.34,.2,.37],.075,.065),.06);  // flat brow
+  d=smax(d,-(Math.hypot(ax-.215,y-.005,z-.57)-.16),.05);
+  d=smin(d,ell(x,y+.27,z-.35,.31,.21,.22),.1);                    // muzzle
+  d=smin(d,ell(ax-.31,y+.19,z-.25,.22,.19,.21),.11);              // chubby cheeks
+  d=smin(d,ell(x,y+.13,z-.52,.09,.06,.06),.04);
   return d}
 
 /* surface nets: turns a distance field into a smooth mesh */
@@ -129,7 +130,7 @@ void main(){
   float diff=max(dot(N,L)*.75+.25,0.), hemi=.5+.5*N.y;
   vec3 c=uCol;float spec=0.;
   if(uType<2||uType==6){
-    float fz=noise(vP*26.);
+    float fz=.5;
     if(uType==0){ // white belly: arched top, rounded bottom
       vec2 q=vP.xy; float hw=.43;
       float d;
@@ -137,12 +138,12 @@ void main(){
       else{ vec2 b=abs(q-vec2(0,1.74))-vec2(mix(.40,hw,smoothstep(1.24,1.9,q.y)),.50)+.17;
         d=length(max(b,0.))+min(max(b.x,b.y),0.)-.17; if(q.y>1.74) d=min(d,abs(q.x)-hw);}
       float belly=(1.-smoothstep(-.04,.05,d+(fz-.5)*.035))*smoothstep(.05,.2,vP.z);
-      c=mix(c,vec3(.80,.82,.86),belly);
+      c=mix(c,vec3(.36,.31,.32),belly);
     } else if(uType==1){
       vec2 q=vec2(abs(vP.x),vP.y);
       float e=min(length((q-vec2(.215,.02))/vec2(.25,.27)),length((vP.xy-vec2(0,-.23))/vec2(.45,.31)));
       float face=(1.-smoothstep(.95,1.06,e+(fz-.5)*.07))*smoothstep(.1,.26,vP.z);
-      vec3 skin=vec3(1.0,.86,.74);
+      vec3 skin=vec3(.72,.52,.42);
       skin*=mix(.55,1.,smoothstep(.135,.24,length(q-vec2(.215,.005))));          // socket shade
       skin=mix(skin,vec3(.12,.13,.14),1.-smoothstep(.75,1.1,length((q-vec2(.052,-.15))/vec2(.034,.022)))); // nostrils
       if(uMouth<.5){ float m=seg(vec2(abs(vP.x),vP.y),vec2(0,-.325),vec2(.15,-.325));
@@ -198,6 +199,10 @@ for(let i=0;i<5;i++)add(-14-i*5,-8,1.2,1+i*.5,1.2,i);
 for(const x of[-6,6])add(x,20,.6,2.2,6,3);
 add(0,-24,9,1.3,.6,0);add(-28,22,3,3.5,3,1);add(30,-26,3,4.5,3,2);
 for(let i=0;i<34;i++){const a=i*2.4,r=38+(i*7)%62;add(Math.sin(a)*r,Math.cos(a)*r,1+i%3,.5+i%5*.6,1+(i+1)%3,i)}}
+{const m=+localStorage.getItem('rigilla:map')||0,C=[[.45,.27,.12],[.2,.55,.2],[.7,.75,.85],[.9,.5,.2]];
+if(m){blocks.length=0;
+ if(m===1)for(let i=1;i<45;i++)blocks.push([Math.sin(i*2.4)*(7+i),Math.cos(i*2.4)*(7+i),.9,2+i%4,.9,C[i%2]]);
+ else for(let i=0;i<36;i++)blocks.push([Math.sin(i*.55)*(9+i*.8),Math.cos(i*.55)*(9+i*.8),1.8,.3+i%12*.28,1.8,C[2+i%2]])}}
 const PADS2=[[8,-8],[-8,10],[25,18],[-30,-25],[0,45]];
 const REST_F=1.0, STROKE=.62;
 const wrap=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
@@ -386,7 +391,7 @@ function playerStep(dt){
     if(!h.grip&&held){const b=surface(want);if(b){h.grip={block:b,p:want,n:[0,0,1]};h.p=want;a.vx*=.2;a.vz*=.2;a.vy=0;if(navigator.vibrate)navigator.vibrate(12)}}
     const onFloor=!h.grip&&held&&a.y<=floor+.35&&h.sy<-.25;
     if(h.grip||onFloor){
-      if(onFloor&&!h.planted)h.p=[want[0],floor+WRIST,want[2]];
+      if(onFloor){const k=Math.min(1,dt*18);h.p=[lerp(h.p[0],want[0],h.planted?0:k),lerp(h.p[1],floor+WRIST,k),lerp(h.p[2],want[2],h.planted?0:k)]}
       h.planted=true;n++;
       const side=-dx*2.4,fwd=h.grip?0:-dy*3.4;
       if(!h.grip&&dy<-.12&&a.vy<=0&&grounded)a.vy=Math.min(7,-dy*30);
@@ -535,7 +540,7 @@ function gorilla(a,shells,fp){
     let Z=fwd;if(h.grip&&h.grip.n[1]===0)Z=scl(h.grip.n,-1);
     const Y=norm(add([0,1,0],scl(norm(sub(e,w)),.35))),Zo=norm(sub(Z,scl(Y,dot(Z,Y))));
     const closed=h.want||(h.planted&&!h.grip);
-    draw(a.g?gHand:(closed?handFist:handOpen)[k],basis(cross(Y,Zo),Y,Zo,w,SIZE*ta.s),a.g?6:7,a.g?col:[.3,.29,.31]);
+    if(!a.g)fingers(h,closed,basis(cross(Y,Zo),Y,Zo,w,SIZE*ta.s));else draw(gHand,basis(cross(Y,Zo),Y,Zo,w,SIZE*ta.s),a.g?6:7,a.g?col:[.3,.29,.31]);
   }
   AL=1;if(a.gone[2])stump([a.x,y-HUNCH+2.8*SIZE,a.z],.22);
   if(fp||a.gone[2]){G=null;return}
@@ -550,16 +555,19 @@ function gorilla(a,shells,fp){
   gl.uniform1f(U.uMouth,cfg.mouth?1:0);
   for(let i=0;i<=shells;i++){const t=0;draw(headM,H,1,pc('head'),t,.038)}
   const blink=((time+a.blink)%4.2)<.12?.12:1;
-  const E=te.s*(1+talk*.25),B=(x,y,z,w,h,d,c)=>draw(ballM,mul(H,at([x,y,z],w,h,d)),7,c);
+  const wow=a.y>2.2,mad=a.it,joy=!mad&&!wow&&(a.vx*a.vx+a.vz*a.vz>30||(time+a.blink*3)%11<2.5),E=te.s*(1+talk*.25+(wow?.18:0)),B=(x,y,z,w,h,d,c)=>draw(ballM,mul(H,at([x,y,z],w,h,d)),7,c);
   for(const sd of[-1,1]){const ex=sd*(.2+te.x),ey=.01+te.y;
     B(ex,ey,.43,.66*E,.8*E*te.t*blink,.55,LK.eyes||[.02,.015,.03]);
-    B(ex-.03*E,ey+.045*E,.515,.22*E,.23*E*blink,.1,[2.5,2.5,2.5]);
+    B(ex-.03*E+Math.sin(time*.7+a.blink)*.025,ey+.045*E,.515,.22*E,.23*E*blink,.1,[2.5,2.5,2.5]);
     B(ex+.035*E,ey-.04*E,.515,.1*E,.1*E*blink,.1,[2.5,2.5,2.5]);
-    B(sd*(.31+tc.x),-.17+tc.y,.43,.65*tc.s,.38*tc.s*tc.t,.25,LK.cheeks||[1,.38,.5]);
-    B(ex,ey+.17*E+talk*.07,.49,.6,.12,.2,[.03,.02,.02]);
+    B(sd*(.31+tc.x),-.17+tc.y,.455,.65*tc.s,.38*tc.s*tc.t,.25,LK.cheeks||[1,.38,.5]);
+    for(const q of[-1,0,1])B(ex+q*.055*sd,ey+.17*E+talk*.07+(wow?.07:0)+(mad?q*.04:joy?.02-q*q*.02:0),.5,.42,.12,.18,[.03,.02,.02]);
     B(sd*.07,.56,0,.22,.9,.22,pc('head'))}
   B(0,.62,.03,.2,1.1,.2,pc('head'));
   if(talk>.05){B(0,-.34,.52,.9+talk*.3,.15+talk*.9,.3,[.12,0,.02]);B(0,-.36-talk*.05,.55,.55,.1+talk*.3,.25,[1,.35,.45])}
+  else if(wow)B(0,-.36,.54,.5,.55,.22,[.12,0,.02]);
+  else if(joy)for(let q=-3;q<=3;q++)B(q*.042,-.37+q*q*.007,.545-q*q*.003,.3,.22,.18,[.12,0,.02]);
+  else if(mad)for(let q=-3;q<=3;q++)B(q*.042,-.34-q*q*.006,.545-q*q*.003,.3,.22,.18,[.12,0,.02]);
   else if((time+a.blink)%9<1.2)B(.04,-.37,.53,.4,.5,.2,[1,.35,.45]);
   wear(a,H,M);
   if(cfg.mouth)draw(lips,H,3,[.62,.19,.22]);
@@ -584,7 +592,7 @@ function render(){
   if(inGame&&hold.t&&!third){const x=Math.sin(player.head),z=Math.cos(player.head);fov=1.25;
     cam=[player.x-x*1.3,player.y+4.6,player.z-z*1.3];tgt=[player.x+x*2,player.y+2.2,player.z+z*2]}
   cam=cam.map((v,i)=>v+Math.sin(time*(53+i*17))*(cfg.shake?shake:0));
-  gl.uniformMatrix4fv(U.uVP,false,mul(persp(fov,asp,.06,200),lookAt(cam,tgt)));
+  gl.uniformMatrix4fv(U.uVP,false,window.VP=mul(persp(fov,asp,.06,200),lookAt(cam,tgt)));
   gl.uniform3fv(U.uCam,cam);
   gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);
   draw(cube.plate,modelMat(0,-.6,0,0),4,[.36,.55,.3]);
@@ -701,23 +709,36 @@ const SPD={1:'Normal',1.3:'Fast',1.8:'Turbo'};$('bSpd').textContent='Move speed:
 $('bSpd').onclick=()=>{cfg.spd=cfg.spd===1?1.3:cfg.spd===1.3?1.8:1;$('bSpd').textContent='Move speed: '+SPD[cfg.spd];save()};
 shopUI();
 function drawLoose(){}
+let palmM,seg1,seg2;
+function fingers(h,closed,M){
+  if(!palmM){palmM=upload(polygonise((x,y,z)=>smin(ell(x,y+.11,z,.17,.17,.1),Math.hypot(x,y,z)-.13,.06),[-.25,-.34,-.18],[.25,.18,.18],.024));
+    seg1=upload(polygonise((x,y,z)=>cone(x,y,z,[0,0,0],[0,-.16,0],.072,.063),[-.1,-.25,-.1],[.1,.1,.1],.018));
+    seg2=upload(polygonise((x,y,z)=>cone(x,y,z,[0,0,0],[0,-.14,0],.063,.052),[-.09,-.22,-.09],[.09,.09,.09],.018))}
+  const col=[.3,.29,.31];draw(palmM,M,7,col);
+  const rx=(c,x,y,z)=>new Float32Array([1,0,0,0,0,Math.cos(c),-Math.sin(c),0,0,Math.sin(c),Math.cos(c),0,x,y,z,1]);
+  const rz=(f,x,y,z)=>new Float32Array([Math.cos(f),Math.sin(f),0,0,-Math.sin(f),Math.cos(f),0,0,0,0,1,0,x,y,z,1]);
+  h.curl=h.curl||[.2,.2,.2];
+  [[-.085,-.22,-.15],[.085,-.22,.15],[h.side*.13,-.07,h.side*.9]].forEach(([x,y,f],i)=>{
+    const goal=closed?(i<2?1.35:.8):.18+Math.sin(time*2.2+i*1.3+h.side)*.1;
+    h.curl[i]+=(goal-h.curl[i])*(.3-i*.07);
+    const A=mul(M,mul(rz(f,x,y,0),rx(h.curl[i],0,0,0)));draw(seg1,A,7,col);draw(seg2,mul(A,rx(h.curl[i],0,-.16,0)),7,col)})}
 /* ---------- build + 60 fps loop ---------- */
 function handSDF(side,fist){return(x,y,z)=>{
   let d=ell(x,y+.11,z,.17,.17,.095);
   d=smin(d,Math.hypot(x,y,z)-.13,.06);
-  for(let i=0;i<4;i++){const fx=-.12+i*.08,len=i===0||i===3?.85:1;
+  for(let i=0;i<2;i++){const fx=-.075+i*.15,len=1;
     const k=[fx*1.1,-.22,0],m=fist?[fx*1.1,-.36*len,.07]:[fx*1.25,-.37*len,.01],t=fist?[fx,-.25,.15]:[fx*1.35,-.5*len,.03];
-    d=smin(d,smin(cone(x,y,z,k,m,.052,.046),cone(x,y,z,m,t,.046,.038),.012),.018)}
+    d=smin(d,smin(cone(x,y,z,k,m,.07,.062),cone(x,y,z,m,t,.062,.052),.012),.018)}
   const a=[side*.13,-.07,.02],b=fist?[side*.19,-.2,.11]:[side*.27,-.19,.05],c=fist?[side*.06,-.25,.17]:[side*.33,-.31,.07];
   d=smin(d,smin(cone(x,y,z,a,b,.07,.053),cone(x,y,z,b,c,.053,.04),.015),.03);
   return d}}
 function build(){
-  torsoM=upload(polygonise((x,y,z)=>smin(torso(x/1.35,y,z/1.45),ell(x,y-1.75,z-.12,.8,.65,.68),.25),[-1.4,.85,-.95],[1.4,3,1],.055));
-  upperM=upload(polygonise((x,y,z)=>smin(cone(x,y,z,[0,0,0],[0,-1.29,0],.36,.29),ell(x,y+.55,z-.03,.37,.55,.37),.15),[-.45,-1.65,-.45],[.45,.45,.45],.045));
-  foreM=upload(polygonise((x,y,z)=>smin(smin(Math.hypot(x,y,z)-.3,cone(x,y,z,[0,0,0],[0,-1.21,0],.28,.21),.1),ell(x,y+.45,z,.34,.52,.34),.12),[-.42,-1.5,-.42],[.42,.38,.42],.04));
+  torsoM=upload(polygonise((x,y,z)=>smin(torso(x/1.35,y,z/1.45),ell(x,y-1.75,z-.12,.8,.65,.68),.25),[-1.4,.85,-.95],[1.4,3,1],.043));
+  upperM=upload(polygonise((x,y,z)=>smin(Math.hypot(x,y,z)-.33,cone(x,y,z,[0,0,0],[0,-1.29,0],.27,.2),.12),[-.45,-1.6,-.45],[.45,.45,.45],.032));
+  foreM=upload(polygonise((x,y,z)=>smin(cone(x,y,z,[0,0,0],[0,-1.21,0],.2,.19),ell(x,y+.8,z,.27,.45,.27),.14),[-.42,-1.5,-.42],[.42,.3,.42],.032));
   handOpen=[-1,1].map(s=>upload(polygonise(handSDF(s,false),[-.4,-.56,-.16],[.4,.16,.2],.024)));
   handFist=[-1,1].map(s=>upload(polygonise(handSDF(s,true),[-.3,-.44,-.16],[.3,.16,.26],.024)));
-  headM=upload(polygonise(headSDF,[-.82,-.68,-.68],[.82,.74,.74],.036));
+  headM=upload(polygonise(headSDF,[-.82,-.68,-.68],[.82,.74,.74],.028));
   const surfZ=(x,y)=>{let z=1;while(z>0&&headSDF(x,y,z)>0)z-=.004;return z};
   const lz=surfZ(0,-.325);
   const lip=(x,y,z)=>{const u=clamp(Math.abs(x)/.17,0,1),zz=z-(lz-.012)+x*x*1.9,taper=1-u*u*.85;

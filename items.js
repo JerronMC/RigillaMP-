@@ -17,27 +17,25 @@ const half={soda:.3,block:.3,ball:.35,banana:.12,donut:.12,crate:.45,melon:.42,d
 const send=(o,v)=>NET.send&&NET.on&&NET.send({t:'o',i:o.i,p:o.p,v});
 ITEM={
   grab(i,on){const held=list.find(o=>o.by===i);
-    if(!on){if(held){held.by=null;held.v=[player.vx,1,player.vz];send(held,held.v);return true}return false}
-    const d=o=>Math.hypot(o.p[0]-player.x-Math.sin(player.head),o.p[2]-player.z-Math.cos(player.head));
-    const o=list.filter(o=>o.by===null&&d(o)<4.5&&Math.abs(o.p[1]-player.y)<3).sort((a,b)=>d(a)-d(b))[0];
-    if(o){o.by=i;say('Flick the stick up to throw')}return!!o},
+    return!!held;
+  },
   holding:i=>list.some(o=>o.by===i),
   throw(power,dir){const o=list.find(o=>o.by===0||o.by===1);if(!o)return;const s=8+power*28,h=player.hands[o.by];
-    o.by=null;o.cool=1.2;h.want=false;o.v=[dir[0]*s+player.vx,dir[1]*s+3,dir[2]*s+player.vz];send(o,o.v)},
+    o.by=null;o.cool=1.2;h.want=false;o.fly=.4;o.v=dir.map(q=>q*s);send(o,o.v)},
   remote(m){const o=list[m.i];if(!o||o.by!==null||![...m.p,...m.v].every(Number.isFinite))return;o.p=m.p.slice(0,3);o.v=m.v.slice(0,3)},
   step(dt){for(const o of list){
-    if(o.by!==null){o.p=player.hands[o.by].p.slice();send(o,[0,0,0]);continue}
+    if(o.by!==null){o.p=player.hands[o.by].p.map((q,j)=>q+o.off[j]);send(o,[0,0,0]);continue}
     o.cool=(o.cool||0)-dt;
-    if(o.cool<=0)for(const i of[0,1]){const h=player.hands[i];if(!ITEM.holding(i)&&Math.hypot(h.p[0]-o.p[0],h.p[2]-o.p[2])<1&&Math.abs(h.p[1]-o.p[1])<1.3){o.by=i;h.want=true;if(navigator.vibrate)navigator.vibrate(20);break}}
+    if(o.cool<=0)for(const i of[0,1]){const h=player.hands[i];if(!ITEM.holding(i)&&Math.hypot(...sub(o.p,h.p))<half[o.k]+.28){o.by=i;o.off=sub(o.p,h.p);h.want=true;if(navigator.vibrate)navigator.vibrate(20);break}}
     if(o.by!==null)continue;
     for(const t of TARGETS)if(Math.hypot(o.p[0]-t[0],o.p[1]-t[1],o.p[2]-t[2])<1.7&&Math.hypot(...o.v)>5){o.v=[-o.v[0]*.3,4,-o.v[2]*.3];o.cool=1.2;say('Target hit! Score '+(++score2),1.5)}
-    o.v[1]-=20*dt;o.p=o.p.map((q,j)=>q+o.v[j]*dt);
+    o.fly>0?o.fly-=dt:o.v[1]-=20*dt;o.p=o.p.map((q,j)=>q+o.v[j]*dt);
     for(const j of[0,2])if(Math.abs(o.p[j])>PLATE-1){o.p[j]=Math.sign(o.p[j])*(PLATE-1);o.v[j]*=-.6}
     const g=half[o.k]+floorAt(o.p[0],o.p[2],o.p[1]);if(o.p[1]<g){o.p[1]=g;o.v=[o.v[0]*.9,o.v[1]<-3?-o.v[1]*(o.k==='ball'?.75:.3):0,o.v[2]*.9]}}}};
 const TARGETS=[[18,6,22],[-22,7,-20]];let score2=0;
 const b=document.createElement('button');b.id='bToss';b.className='act';b.textContent='Hold to throw';$('mid').appendChild(b);
 let start=null,ax=0,ay=0;
-const aim=()=>{const y=player.head-ax*.008,p=clamp(player.pitch-ay*.008+.15,-1.2,1.3);return[Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p)]};
+const aim=()=>lookDir(),unused=()=>{const y=player.head-ax*.008,p=clamp(player.pitch-ay*.008+.15,-1.2,1.3);return[Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p)]};
 const power=()=>Math.min(1,(performance.now()-start[2])/1200);
 b.addEventListener('pointerdown',e=>{e.preventDefault();if(!mine())return say('Touch an object with your hand first',1.5);b.setPointerCapture(e.pointerId);start=[e.clientX,e.clientY,performance.now()];ax=ay=0});
 b.addEventListener('pointermove',e=>{if(start){ax=e.clientX-start[0];ay=e.clientY-start[1]}});
@@ -48,7 +46,7 @@ const mine=()=>list.find(o=>o.by===0||o.by===1);
 drawLoose=function(){
   for(const[x,y,z]of TARGETS)[[1.5,[.9,.1,.1]],[1,[1,1,1]],[.5,[.9,.1,.1]]].forEach(([r,c],i)=>draw(ballM,at([x,y,z],r/.15,r/.15,(.2+i*.12)/.15),7,c));
   const m=mine();if(start&&m){const k=power(),d=aim(),s=8+k*28;b.style.setProperty('--c',k*100+'%');
-    for(let j=1;j<=14;j++){const t=j*.07;draw(ballM,at([m.p[0]+(d[0]*s+player.vx)*t,m.p[1]+(d[1]*s+3)*t-10*t*t,m.p[2]+(d[2]*s+player.vz)*t],.6,.6,.6),7,[2,2,.6])}}for(const[x,z]of PADS2){draw(ballM,at([x,.1,z],10,.8,10),7,[.95,.2,.45]);draw(ballM,at([x,.22,z],6,.8,6),7,[1,.9,.3])}
+    for(let j=1;j<=14;j++){const t=j*.07;draw(ballM,at([m.p[0]+d[0]*s*t,m.p[1]+d[1]*s*t-10*Math.max(0,t-.4)**2,m.p[2]+d[2]*s*t],.6,.6,.6),7,[2,2,.6])}}for(const[x,z]of PADS2){draw(ballM,at([x,.1,z],10,.8,10),7,[.95,.2,.45]);draw(ballM,at([x,.22,z],6,.8,6),7,[1,.9,.3])}
 for(const o of list){const[x,y,z]=o.p,c=COL[o.i%4],D=(m,dx,dy,dz,w,h,d,col)=>draw(m,at([x+dx,y+dy,z+dz],w,h,d),7,col);
   if(o.k==='soda'){D(cyl(),0,0,0,.34,.6,.34,c);D(cyl(),0,.31,0,.3,.04,.3,[.8,.82,.85]);D(cyl(),0,0,0,.35,.16,.35,[1,1,1])}
   else if(o.k==='block'){D(cube(),0,0,0,.6,.6,.6,c);for(const a of[-.14,.14])D(cyl(),a,.33,0,.18,.08,.18,c)}
