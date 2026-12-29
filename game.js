@@ -138,12 +138,12 @@ void main(){
       else{ vec2 b=abs(q-vec2(0,1.74))-vec2(mix(.40,hw,smoothstep(1.24,1.9,q.y)),.50)+.17;
         d=length(max(b,0.))+min(max(b.x,b.y),0.)-.17; if(q.y>1.74) d=min(d,abs(q.x)-hw);}
       float belly=(1.-smoothstep(-.04,.05,d+(fz-.5)*.035))*smoothstep(.05,.2,vP.z);
-      c=mix(c,vec3(.36,.31,.32),belly);
+      c=mix(c,vec3(.52,.52,.54),belly);
     } else if(uType==1){
       vec2 q=vec2(abs(vP.x),vP.y);
       float e=min(length((q-vec2(.215,.02))/vec2(.25,.27)),length((vP.xy-vec2(0,-.23))/vec2(.45,.31)));
       float face=(1.-smoothstep(.95,1.06,e+(fz-.5)*.07))*smoothstep(.1,.26,vP.z);
-      vec3 skin=vec3(.72,.52,.42);
+      vec3 skin=vec3(.43,.43,.45);
       skin*=mix(.55,1.,smoothstep(.135,.24,length(q-vec2(.215,.005))));          // socket shade
       skin=mix(skin,vec3(.12,.13,.14),1.-smoothstep(.75,1.1,length((q-vec2(.052,-.15))/vec2(.034,.022)))); // nostrils
       if(uMouth<.5){ float m=seg(vec2(abs(vP.x),vP.y),vec2(0,-.325),vec2(.15,-.325));
@@ -386,7 +386,7 @@ function playerStep(dt){
     if(up||dn||lf||rt){tx=(rt?1:0)-(lf?1:0);ty=(up?1:0)-(dn?1:0);held=true}
     const ox=h.sx,oy=h.sy,r=Math.min(1,dt*22);h.sx+=(tx-h.sx)*r;h.sy+=(ty-h.sy)*r;
     const dx=h.sx-ox,dy=h.sy-oy;
-    const want=toWorld(a,h.side*.75+h.sx*.7,1.15+Math.min(0,h.sy)*.45,a.y+Math.max(WRIST,SHY-.15+h.sy*1.7)*m);
+    const want=toWorld(a,h.side*.75+h.sx*(h.sx*h.side>0?1.25:.75),1.15+Math.min(0,h.sy)*.45,a.y+Math.max(WRIST,SHY-.15+h.sy*1.7+Math.abs(h.sx)*.4)*m);
     if(h.grip&&!held&&!climbHeld)h.grip=null;
     if(!h.grip&&held){const b=surface(want);if(b){h.grip={block:b,p:want,n:[0,0,1]};h.p=want;a.vx*=.2;a.vz*=.2;a.vy=0;if(navigator.vibrate)navigator.vibrate(12)}}
     const onFloor=!h.grip&&held&&a.y<=floor+.35&&h.sy<-.25;
@@ -557,18 +557,13 @@ function gorilla(a,shells,fp){
   const blink=((time+a.blink)%4.2)<.12?.12:1;
   const wow=a.y>2.2,mad=a.it,joy=!mad&&!wow&&(a.vx*a.vx+a.vz*a.vz>30||(time+a.blink*3)%11<2.5),E=te.s*(1+talk*.25+(wow?.18:0)),B=(x,y,z,w,h,d,c)=>draw(ballM,mul(H,at([x,y,z],w,h,d)),7,c);
   for(const sd of[-1,1]){const ex=sd*(.2+te.x),ey=.01+te.y;
-    B(ex,ey,.43,.66*E,.8*E*te.t*blink,.55,LK.eyes||[.02,.015,.03]);
-    B(ex-.03*E+Math.sin(time*.7+a.blink)*.025,ey+.045*E,.515,.22*E,.23*E*blink,.1,[2.5,2.5,2.5]);
-    B(ex+.035*E,ey-.04*E,.515,.1*E,.1*E*blink,.1,[2.5,2.5,2.5]);
-    B(sd*(.31+tc.x),-.17+tc.y,.455,.65*tc.s,.38*tc.s*tc.t,.25,LK.cheeks||[1,.38,.5]);
-    for(const q of[-1,0,1])B(ex+q*.055*sd,ey+.17*E+talk*.07+(wow?.07:0)+(mad?q*.04:joy?.02-q*q*.02:0),.5,.42,.12,.18,[.03,.02,.02]);
-    B(sd*.07,.56,0,.22,.9,.22,pc('head'))}
-  B(0,.62,.03,.2,1.1,.2,pc('head'));
-  if(talk>.05){B(0,-.34,.52,.9+talk*.3,.15+talk*.9,.3,[.12,0,.02]);B(0,-.36-talk*.05,.55,.55,.1+talk*.3,.25,[1,.35,.45])}
-  else if(wow)B(0,-.36,.54,.5,.55,.22,[.12,0,.02]);
-  else if(joy)for(let q=-3;q<=3;q++)B(q*.042,-.37+q*q*.007,.545-q*q*.003,.3,.22,.18,[.12,0,.02]);
-  else if(mad)for(let q=-3;q<=3;q++)B(q*.042,-.34-q*q*.006,.545-q*q*.003,.3,.22,.18,[.12,0,.02]);
-  else if((time+a.blink)%9<1.2)B(.04,-.37,.53,.4,.5,.2,[1,.35,.45]);
+    B(ex,ey,.43,.8*E,.86*E*te.t*blink,.55,[.95,.95,.93]);
+    B(ex-sd*.012+Math.sin(time*.7+a.blink)*.012,ey,.49,.47*E,.55*E*blink,.3,LK.eyes||[.015,.012,.02]);
+    B(ex-.025,ey+.04,.537,.11,.11*blink,.06,[2.5,2.5,2.5]);
+    B(sd*.64,.08,-.02,.5,.75,.3,[.42,.42,.44])}
+  const o=Math.max(wow?.55:joy?.2:0,Math.min(1,talk*1.6));
+  B(0,-.36-o*.07,.53,.55+o*.65,.2+o*1.25,.3,[.07,0,.01]);
+  if(o>.15)B(0,-.38-o*.17,.565,.4+o*.35,.12+o*.3,.22,[.8,.25,.3]);
   wear(a,H,M);
   if(cfg.mouth)draw(lips,H,3,[.62,.19,.22]);
   G=null;
@@ -592,6 +587,7 @@ function render(){
   if(inGame&&hold.t&&!third){const x=Math.sin(player.head),z=Math.cos(player.head);fov=1.25;
     cam=[player.x-x*1.3,player.y+4.6,player.z-z*1.3];tgt=[player.x+x*2,player.y+2.2,player.z+z*2]}
   cam=cam.map((v,i)=>v+Math.sin(time*(53+i*17))*(cfg.shake?shake:0));
+  if(state==='menu'){const f=[Math.sin(player.head),0,Math.cos(player.head)],k=Math.min(2,asp*2.2);tgt=[player.x-f[2]*k,player.y+1.8,player.z+f[0]*k];cam=add(tgt,scl(f,10));fov=.8}
   gl.uniformMatrix4fv(U.uVP,false,window.VP=mul(persp(fov,asp,.06,200),lookAt(cam,tgt)));
   gl.uniform3fv(U.uCam,cam);
   gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);
@@ -719,7 +715,7 @@ function fingers(h,closed,M){
   const rz=(f,x,y,z)=>new Float32Array([Math.cos(f),Math.sin(f),0,0,-Math.sin(f),Math.cos(f),0,0,0,0,1,0,x,y,z,1]);
   h.curl=h.curl||[.2,.2,.2];
   [[-.085,-.22,-.15],[.085,-.22,.15],[h.side*.13,-.07,h.side*.9]].forEach(([x,y,f],i)=>{
-    const goal=closed?(i<2?1.35:.8):.18+Math.sin(time*2.2+i*1.3+h.side)*.1;
+    const goal=h.sign&&!closed?h.sign[i]:closed?(i<2?1.35:.8):.18+Math.sin(time*2.2+i*1.3+h.side)*.1;
     h.curl[i]+=(goal-h.curl[i])*(.3-i*.07);
     const A=mul(M,mul(rz(f,x,y,0),rx(h.curl[i],0,0,0)));draw(seg1,A,7,col);draw(seg2,mul(A,rx(h.curl[i],0,-.16,0)),7,col)})}
 /* ---------- build + 60 fps loop ---------- */
@@ -763,7 +759,7 @@ function loop(now){
   acc=Math.max(0,acc);
   render();hud();frames++;
   if(now-fpsT>=1000){const fps=Math.round(frames*1000/(now-fpsT));frames=0;fpsT=now;
-    if(state==='menu')$('info').textContent='RigillaMP [BETA] v10.1 · '+fps+' FPS';
+    if(state==='menu')$('info').textContent='RigillaMP [BETA] v13.0 · '+fps+' FPS';
     if(fps<50&&quality>.55)quality-=.1;}
 }
 resetActor(player,0,0);bots.forEach(b=>resetActor(b,...b.home));

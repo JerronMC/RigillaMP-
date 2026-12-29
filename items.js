@@ -14,7 +14,7 @@ const list=KINDS.map((k,i)=>({k,i,p:[Math.sin(i*2.4)*(2.5+i*.45),1,Math.cos(i*2.
 const peek=()=>list;window.peekItems=peek;
 const COL=[[.85,.08,.1],[.1,.4,.9],[.2,.7,.2],[.95,.6,.05]];
 const half={soda:.3,block:.3,ball:.35,banana:.12,donut:.12,crate:.45,melon:.42,dice:.25,pizza:.08};
-const send=(o,v)=>NET.send&&NET.on&&NET.send({t:'o',i:o.i,p:o.p,v});
+const send=(o,v)=>NET.send&&NET.on&&NET.send({t:'o',i:o.i,p:o.p,v,h:o.by!==null});
 ITEM={
   grab(i,on){const held=list.find(o=>o.by===i);
     return!!held;
@@ -22,9 +22,10 @@ ITEM={
   holding:i=>list.some(o=>o.by===i),
   throw(power,dir){const o=list.find(o=>o.by===0||o.by===1);if(!o)return;const s=8+power*28,h=player.hands[o.by];
     o.by=null;o.cool=1.2;h.want=false;o.fly=.4;o.v=dir.map(q=>q*s);send(o,o.v)},
-  remote(m){const o=list[m.i];if(!o||o.by!==null||![...m.p,...m.v].every(Number.isFinite))return;o.p=m.p.slice(0,3);o.v=m.v.slice(0,3)},
+  remote(m){const o=list[m.i];if(!o||o.by!==null||![...m.p,...m.v].every(Number.isFinite))return;o.p=m.p.slice(0,3);o.v=m.v.slice(0,3);o.net=m.h?performance.now():0},
   step(dt){for(const o of list){
     if(o.by!==null){o.p=player.hands[o.by].p.map((q,j)=>q+o.off[j]);send(o,[0,0,0]);continue}
+    if(performance.now()-o.net<400)continue;
     o.cool=(o.cool||0)-dt;
     if(o.cool<=0)for(const i of[0,1]){const h=player.hands[i];if(!ITEM.holding(i)&&Math.hypot(...sub(o.p,h.p))<half[o.k]+.28){o.by=i;o.off=sub(o.p,h.p);h.want=true;if(navigator.vibrate)navigator.vibrate(20);break}}
     if(o.by!==null)continue;

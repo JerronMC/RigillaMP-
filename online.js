@@ -88,7 +88,7 @@ function data(id,m){
   if(m.t!=='s')return;
   let o=others.get(id);if(!o){o=Object.assign(mk(0,0,[.04,.36,.85],0),{gone:[],stretch:[0,0,0],safe:0});others.set(id,o);chat(esc(m.n),'joined');setTimeout(list)}
   for(const k of['x','y','z','yaw','head','pitch'])o[k]=num(m[k]);
-  o.name=esc(m.n);o.it=!!m.it;o.hands.forEach((h,i)=>{h.p=vec(m.h?.[i]);h.want=!!m.g?.[i]});
+  o.name=esc(m.n);if(Array.isArray(m.col)&&m.col.length===3)o.col=m.col.map(Number);o.it=!!m.it;o.hands.forEach((h,i)=>{h.p=vec(m.h?.[i]);h.want=!!m.g?.[i]});
   const L=m.look||{};o.talk=Math.min(1,Math.max(0,num(m.v)));o.look={acc:Array.isArray(L.acc)?L.acc:[],t:{}};
   for(const k of['head','eyes','cheeks','torso','arms']){const q=L.t?.[k];if(q){const r=o.look.t[k]={};for(const[f,lo,hi]of[['s',.5,1.8],['t',.5,1.8],['x',-.2,.3],['y',-.2,.3]])if(Number.isFinite(q[f]))r[f]=Math.min(hi,Math.max(lo,q[f]))}}for(const k of['eyes','cheeks','head','torso','arms'])if(L[k])o.look[k]=vec(L[k])}
 const drop=id=>{conns.delete(id);others.delete(id);calls.get(id)?.a?.remove();calls.delete(id);list()};
@@ -120,7 +120,7 @@ btn('Create my private server',on,()=>start(true));btn('Join with code',on,()=>s
 btn('Copy my code',on,()=>navigator.clipboard?.writeText(code.value).then(()=>status.textContent='Code copied.'));
 btn('Leave server',on,()=>{leave();status.textContent='You left the server.'});btn('Back',on,()=>show('pMain'));
 setInterval(()=>{if(NET.on&&state!=='menu')send({t:'s',n:me(),x:player.x,y:player.y,z:player.z,yaw:player.yaw,head:player.head,pitch:player.pitch,it:player.it,
-  h:player.hands.map(h=>h.p),g:player.hands.map(h=>h.want),look:player.look,v:player.talk||0})},66);
+  h:player.hands.map(h=>h.p),g:player.hands.map(h=>h.want),look:player.look,col:player.col,v:player.talk||0})},66);
 NET.send=send;
 NET.list=()=>[...others.values()];
 NET.tags=()=>{if(!player.it||player.safe>0)return;
@@ -148,8 +148,8 @@ const acB=btn('Log in',row,()=>show('pAc'));
 refresh();
 })();
 
-function cartoon(s){const c=new AudioContext(),f=(type,v)=>{const n=c.createBiquadFilter();n.type=type;n.frequency.value=v;return n};
+function cartoon(s){const c=new AudioContext(),f=(type,v)=>{const n=c.createBiquadFilter();n.type=type;n.frequency.value=v;if(type==='peaking')n.gain.value=7;return n};
   const p=c.createScriptProcessor(1024,1,1),d=c.createMediaStreamDestination(),ring=new Float32Array(8192),N=1600;let w=0,ph=0,g=0;
   p.onaudioprocess=e=>{const x=e.inputBuffer.getChannelData(0),y=e.outputBuffer.getChannelData(0);let m=0;for(const v of x)m+=v*v;const open=Math.sqrt(m/x.length)>.012?1:0;
-    for(let i=0;i<x.length;i++){ring[w&8191]=x[i];ph=(ph+.4/N)%1;let o=0;for(const q of[ph,(ph+.5)%1])o+=ring[(w-((1-q)*N|0)-2)&8191]*Math.sin(Math.PI*q)**2;g+=(open-g)*.003;y[i]=o*g;w++}};
-  c.createMediaStreamSource(s).connect(f('highpass',140)).connect(f('lowpass',6000)).connect(p).connect(d);return d.stream.getAudioTracks()[0]}
+    for(let i=0;i<x.length;i++){ring[w&8191]=x[i];ph=(ph+.65/N)%1;let o=0;for(const q of[ph,(ph+.5)%1])o+=ring[(w-((1-q)*N|0)-2)&8191]*Math.sin(Math.PI*q)**2;g+=(open-g)*.003;y[i]=o*g;w++}};
+  c.createMediaStreamSource(s).connect(f('highpass',140)).connect(f('lowpass',7000)).connect(Object.assign(f('peaking',3000),{})).connect(p).connect(d);return d.stream.getAudioTracks()[0]}
