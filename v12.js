@@ -11,3 +11,7 @@ const n=localStorage.getItem('rigilla:session');
 if(n){window.ACC=n;try{Object.assign(cfg,JSON.parse(localStorage.getItem('rigilla:'+n)||'{}'))}catch(e){}labels()}
 addEventListener('pagehide',()=>{if(window.ACC){save();localStorage.setItem('rigilla:session',ACC)}});
 })();
+/* menu helpers (online.js keeps its own private) */
+window.btn=(text,par,fn)=>{const b=par.appendChild(document.createElement('button'));b.textContent=text;b.onclick=fn;return b};
+window.panel=(id,title)=>{const p=$('pMain').parentNode.appendChild(document.createElement('div'));p.className='panel hide';p.id=id;p.appendChild(document.createElement('h2')).textContent=title;return p};
+window.el=(tag,props,par)=>{const e=Object.assign(document.createElement(tag),props);if(par)par.appendChild(e);return e};

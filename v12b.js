@@ -35,7 +35,7 @@ const base=wear;wear=(a,H,M)=>{base(a,H,M);const B=(m,x,y,z,w,h,d,c)=>draw(ballM
   for(let i=-2;i<=2;i++)B(H,i*.07,.64-Math.abs(i)*.03,-.08-(i&1)*.05,.07,.26-Math.abs(i)*.04,.09,i&1?lt:col);
   for(let j=0;j<0;j++)for(let i=-2;i<=2;i++)B(M,i*.17+(j&1)*.08,2.2-j*.17,.62-Math.abs(i)*.04,.14,.21,.05,(i+j)&1?lt:col);
   for(const n of(a.look&&a.look.acc)||[])for(const p of ALL[n]||[])B(p[7]?M:H,...p.slice(0,7))};
-const pg=panel('pWard','Wardrobe: 100 items'),list=el('div',{className:'items'});
+const pg=panel('pWard','Wardrobe: 115 items'),list=el('div',{className:'items'});
 const pickC=el('div',{className:'row'},pg);pg.appendChild(list);
 const show=c=>{list.textContent='';for(const d in D){const n=c+' '+d.toLowerCase(),b=btn(d,list,()=>{const a=cfg.acc||[];cfg.acc=a.includes(n)?a.filter(x=>x!==n):[...a,n];player.look=player.look||{t:{}};player.look.acc=cfg.acc;b.classList.toggle('on2');save()});b.classList.toggle('on2',(cfg.acc||[]).includes(n))}};
 for(const c in C)btn(c,pickC,()=>show(c));show('Ruby');btn('Back',pg,()=>page('pMain'));

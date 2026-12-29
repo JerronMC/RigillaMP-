@@ -138,17 +138,17 @@ void main(){
       else{ vec2 b=abs(q-vec2(0,1.74))-vec2(mix(.40,hw,smoothstep(1.24,1.9,q.y)),.50)+.17;
         d=length(max(b,0.))+min(max(b.x,b.y),0.)-.17; if(q.y>1.74) d=min(d,abs(q.x)-hw);}
       float belly=(1.-smoothstep(-.04,.05,d+(fz-.5)*.035))*smoothstep(.05,.2,vP.z);
-      c=mix(c,vec3(.52,.52,.54),belly);
+      c=mix(c,vec3(.7,.7,.72),belly);
     } else if(uType==1){
       vec2 q=vec2(abs(vP.x),vP.y);
       float e=min(length((q-vec2(.215,.02))/vec2(.25,.27)),length((vP.xy-vec2(0,-.23))/vec2(.45,.31)));
       float face=(1.-smoothstep(.95,1.06,e+(fz-.5)*.07))*smoothstep(.1,.26,vP.z);
-      vec3 skin=vec3(.43,.43,.45);
-      skin*=mix(.55,1.,smoothstep(.135,.24,length(q-vec2(.215,.005))));          // socket shade
+      vec3 skin=vec3(.66,.66,.68);
+      skin*=mix(.92,1.,smoothstep(.135,.24,length(q-vec2(.215,.005))));          // socket shade
       skin=mix(skin,vec3(.12,.13,.14),1.-smoothstep(.75,1.1,length((q-vec2(.052,-.15))/vec2(.034,.022)))); // nostrils
       if(uMouth<.5){ float m=seg(vec2(abs(vP.x),vP.y),vec2(0,-.325),vec2(.15,-.325));
         skin=mix(vec3(.07,.06,.07),skin,smoothstep(.011,.020,m));}
-      skin*=mix(.62,1.,smoothstep(-.56,-.40,vP.y));                              // under-chin
+      skin*=mix(.85,1.,smoothstep(-.56,-.40,vP.y));                              // under-chin
       c=mix(c,skin,face);
     }
     if(uShell>0.){
@@ -557,13 +557,14 @@ function gorilla(a,shells,fp){
   const blink=((time+a.blink)%4.2)<.12?.12:1;
   const wow=a.y>2.2,mad=a.it,joy=!mad&&!wow&&(a.vx*a.vx+a.vz*a.vz>30||(time+a.blink*3)%11<2.5),E=te.s*(1+talk*.25+(wow?.18:0)),B=(x,y,z,w,h,d,c)=>draw(ballM,mul(H,at([x,y,z],w,h,d)),7,c);
   for(const sd of[-1,1]){const ex=sd*(.2+te.x),ey=.01+te.y;
-    B(ex,ey,.43,.8*E,.86*E*te.t*blink,.55,[.95,.95,.93]);
-    B(ex-sd*.012+Math.sin(time*.7+a.blink)*.012,ey,.49,.47*E,.55*E*blink,.3,LK.eyes||[.015,.012,.02]);
-    B(ex-.025,ey+.04,.537,.11,.11*blink,.06,[2.5,2.5,2.5]);
+    B(ex,ey,.43,.76*E,.8*E*te.t*blink,.42,[.96,.96,.94]);
+    B(ex-sd*.018,ey-.005,.47,.6*E,.66*E*blink,.3,LK.eyes||[.02,.015,.025]);
+    B(ex-.035,ey+.04,.515,.17,.17*blink,.07,[2.5,2.5,2.5]);
+    B(ex+.028,ey-.035,.515,.08,.08*blink,.06,[2.5,2.5,2.5]);
     B(sd*.64,.08,-.02,.5,.75,.3,[.42,.42,.44])}
   const o=Math.max(wow?.55:joy?.2:0,Math.min(1,talk*1.6));
-  B(0,-.36-o*.07,.53,.55+o*.65,.2+o*1.25,.3,[.07,0,.01]);
-  if(o>.15)B(0,-.38-o*.17,.565,.4+o*.35,.12+o*.3,.22,[.8,.25,.3]);
+  B(0,-.36-o*.06,.535,.36+o*.68,.22+o*.92,.24,[.2,.05,.07]);
+  if(o>.15)B(0,-.37-o*.14,.558,.34+o*.3,.08+o*.26,.18,[1,.48,.55]);
   wear(a,H,M);
   if(cfg.mouth)draw(lips,H,3,[.62,.19,.22]);
   G=null;
