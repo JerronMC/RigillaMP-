@@ -132,25 +132,22 @@ void main(){
   if(uType<2||uType==6){
     float fz=.5;
     if(uType==0){ // white belly: arched top, rounded bottom
-      vec2 q=vP.xy; float hw=.43;
-      float d;
-      if(q.y>1.94) d=length((q-vec2(0,1.94))/vec2(hw,.37))*hw-hw;
-      else{ vec2 b=abs(q-vec2(0,1.74))-vec2(mix(.40,hw,smoothstep(1.24,1.9,q.y)),.50)+.17;
-        d=length(max(b,0.))+min(max(b.x,b.y),0.)-.17; if(q.y>1.74) d=min(d,abs(q.x)-hw);}
+      vec2 q=vP.xy; float d=(length((q-vec2(0,1.74))/vec2(.44,.56))-1.)*.44;
       float belly=(1.-smoothstep(-.04,.05,d+(fz-.5)*.035))*smoothstep(.05,.2,vP.z);
       c=mix(c,vec3(.7,.7,.72),belly);
     } else if(uType==1){
       vec2 q=vec2(abs(vP.x),vP.y);
-      float e=min(length((q-vec2(.215,.02))/vec2(.25,.27)),length((vP.xy-vec2(0,-.23))/vec2(.45,.31)));
+      float e=min(length((q-vec2(.2,.04))/vec2(.27,.29)),length((vP.xy-vec2(0,-.24))/vec2(.46,.3)));
       float face=(1.-smoothstep(.95,1.06,e+(fz-.5)*.07))*smoothstep(.1,.26,vP.z);
-      vec3 skin=vec3(.66,.66,.68);
+      vec3 skin=vec3(.74,.74,.75);
       skin*=mix(.92,1.,smoothstep(.135,.24,length(q-vec2(.215,.005))));          // socket shade
       skin=mix(skin,vec3(.12,.13,.14),1.-smoothstep(.75,1.1,length((q-vec2(.052,-.15))/vec2(.034,.022)))); // nostrils
-      if(uMouth<.5){ float m=seg(vec2(abs(vP.x),vP.y),vec2(0,-.325),vec2(.15,-.325));
+      if(false){ float m=seg(vec2(abs(vP.x),vP.y),vec2(0,-.325),vec2(.15,-.325));
         skin=mix(vec3(.07,.06,.07),skin,smoothstep(.011,.020,m));}
       skin*=mix(.85,1.,smoothstep(-.56,-.40,vP.y));                              // under-chin
       c=mix(c,skin,face);
     }
+    c*=.9+.14*noise(vP*46.)+.06*noise(vP*105.); // felt grain
     if(uShell>0.){
       float h=noise(vP*62.)*.72+noise(vP*131.)*.28;
       if(h<.18+uShell*.66) discard;
@@ -199,7 +196,7 @@ for(let i=0;i<5;i++)add(-14-i*5,-8,1.2,1+i*.5,1.2,i);
 for(const x of[-6,6])add(x,20,.6,2.2,6,3);
 add(0,-24,9,1.3,.6,0);add(-28,22,3,3.5,3,1);add(30,-26,3,4.5,3,2);
 for(let i=0;i<34;i++){const a=i*2.4,r=38+(i*7)%62;add(Math.sin(a)*r,Math.cos(a)*r,1+i%3,.5+i%5*.6,1+(i+1)%3,i)}}
-{const m=+localStorage.getItem('rigilla:map')||0,C=[[.45,.27,.12],[.2,.55,.2],[.7,.75,.85],[.9,.5,.2]];
+{let m=0;try{m=+localStorage.getItem('rigilla:map')||0}catch(e){}const C=[[.45,.27,.12],[.2,.55,.2],[.7,.75,.85],[.9,.5,.2]];
 if(m){blocks.length=0;
  if(m===1)for(let i=1;i<45;i++)blocks.push([Math.sin(i*2.4)*(7+i),Math.cos(i*2.4)*(7+i),.9,2+i%4,.9,C[i%2]]);
  else for(let i=0;i<36;i++)blocks.push([Math.sin(i*.55)*(9+i*.8),Math.cos(i*.55)*(9+i*.8),1.8,.3+i%12*.28,1.8,C[2+i%2]])}}
@@ -561,10 +558,10 @@ function gorilla(a,shells,fp){
     B(ex-sd*.018,ey-.005,.47,.6*E,.66*E*blink,.3,LK.eyes||[.02,.015,.025]);
     B(ex-.035,ey+.04,.515,.17,.17*blink,.07,[2.5,2.5,2.5]);
     B(ex+.028,ey-.035,.515,.08,.08*blink,.06,[2.5,2.5,2.5]);
-    B(sd*.64,.08,-.02,.5,.75,.3,[.42,.42,.44])}
-  const o=Math.max(wow?.55:joy?.2:0,Math.min(1,talk*1.6));
-  B(0,-.36-o*.06,.535,.36+o*.68,.22+o*.92,.24,[.2,.05,.07]);
-  if(o>.15)B(0,-.37-o*.14,.558,.34+o*.3,.08+o*.26,.18,[1,.48,.55]);
+    B(sd*.63,.03,-.02,.9,1.15,.5,[.72,.72,.73]);B(sd*.66,.03,.04,.5,.68,.2,[.5,.5,.52])}
+  const o=Math.max(wow?.55:.2,Math.min(1,talk*1.6));
+  B(0,-.37-o*.06,.55,.66+o*.45,.4+o*.8,.24,[.2,.05,.07]);
+  B(0,-.39-o*.13,.578,.44+o*.25,.13+o*.22,.16,[1,.48,.55]);
   wear(a,H,M);
   if(cfg.mouth)draw(lips,H,3,[.62,.19,.22]);
   G=null;
@@ -588,7 +585,7 @@ function render(){
   if(inGame&&hold.t&&!third){const x=Math.sin(player.head),z=Math.cos(player.head);fov=1.25;
     cam=[player.x-x*1.3,player.y+4.6,player.z-z*1.3];tgt=[player.x+x*2,player.y+2.2,player.z+z*2]}
   cam=cam.map((v,i)=>v+Math.sin(time*(53+i*17))*(cfg.shake?shake:0));
-  if(state==='menu'){const f=[Math.sin(player.head),0,Math.cos(player.head)],k=Math.min(2,asp*2.2);tgt=[player.x-f[2]*k,player.y+1.8,player.z+f[0]*k];cam=add(tgt,scl(f,10));fov=.8}
+  if(state==='menu'){const f=[Math.sin(player.head),0,Math.cos(player.head)],k=window.ZOOM?0:Math.min(2,asp*2.2);tgt=[player.x-f[2]*k,player.y+1.8,player.z+f[0]*k];cam=add(tgt,scl(f,window.ZOOM||10));fov=.8}
   gl.uniformMatrix4fv(U.uVP,false,window.VP=mul(persp(fov,asp,.06,200),lookAt(cam,tgt)));
   gl.uniform3fv(U.uCam,cam);
   gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);
@@ -711,7 +708,7 @@ function fingers(h,closed,M){
   if(!palmM){palmM=upload(polygonise((x,y,z)=>smin(ell(x,y+.11,z,.17,.17,.1),Math.hypot(x,y,z)-.13,.06),[-.25,-.34,-.18],[.25,.18,.18],.024));
     seg1=upload(polygonise((x,y,z)=>cone(x,y,z,[0,0,0],[0,-.16,0],.072,.063),[-.1,-.25,-.1],[.1,.1,.1],.018));
     seg2=upload(polygonise((x,y,z)=>cone(x,y,z,[0,0,0],[0,-.14,0],.063,.052),[-.09,-.22,-.09],[.09,.09,.09],.018))}
-  const col=[.3,.29,.31];draw(palmM,M,7,col);
+  const col=[.62,.62,.64];draw(palmM,M,7,col);
   const rx=(c,x,y,z)=>new Float32Array([1,0,0,0,0,Math.cos(c),-Math.sin(c),0,0,Math.sin(c),Math.cos(c),0,x,y,z,1]);
   const rz=(f,x,y,z)=>new Float32Array([Math.cos(f),Math.sin(f),0,0,-Math.sin(f),Math.cos(f),0,0,0,0,1,0,x,y,z,1]);
   h.curl=h.curl||[.2,.2,.2];

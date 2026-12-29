@@ -101,11 +101,12 @@ function wire(c,ok){c.ok=ok;conns.set(c.peer,c);c.on('close',()=>{drop(c.peer);i
     if(m?.t==='auth'&&m.pw===pw.value&&!banned.has(c.peer)&&[...conns.values()].filter(x=>x.ok).length<9){
       const ids=[...conns.values()].filter(x=>x.ok).map(x=>x.peer);c.ok=true;c.send({t:'peers',ids})}
     else{c.send({t:'no'});setTimeout(()=>c.close(),300)}})}
+window.quickMatch=()=>{code.value='PUBLIC';pw.value='';start(false,true)};
 function link(id,voice){if(conns.has(id))return;wire(peer.connect(id),true);if(voice)hear(peer.call(id,out()))}
-function start(host){
+function start(host,pub){
   if(!window.Peer){status.textContent='Online library didn’t load. Check your internet and reload.';return}
   let c=code.value.trim().toUpperCase();
-  if(host){c=cfg.ps=cfg.ps||Math.random().toString(36).slice(2,8).toUpperCase();save()}
+  if(pub){c='PUBLIC';pw.value=''}else if(host){c=cfg.ps=cfg.ps||Math.random().toString(36).slice(2,8).toUpperCase();save()}
   if(!c){status.textContent='Enter a server code first.';return}
   leave();hosting=host;const ctx=new AudioContext();silent=ctx.createMediaStreamDestination().stream;
   room='rigillamp-'+c;peer=host?new Peer(room):new Peer();status.textContent='Connecting…';
@@ -114,7 +115,7 @@ function start(host){
     else{const k=peer.connect(room);wire(k,true);k.on('open',()=>k.send({t:'auth',pw:pw.value}))}});
   peer.on('connection',k=>wire(k,!hosting));
   peer.on('call',k=>{if(hosting&&!conns.get(k.peer)?.ok)return k.close();k.answer(out());hear(k)});
-  peer.on('error',e=>{status.textContent='Connection failed: '+e.type;say(status.textContent,4)})}
+  peer.on('error',e=>{if(pub&&!host&&e.type==='peer-unavailable')return start(true,true);status.textContent='Connection failed: '+e.type;say(status.textContent,4)})}
 function leave(){NET.on=false;const p=peer;peer=null;for(const id of[...conns.keys(),...calls.keys()])drop(id);p?.destroy();list()}
 btn('Create my private server',on,()=>start(true));btn('Join with code',on,()=>start(false));
 btn('Copy my code',on,()=>navigator.clipboard?.writeText(code.value).then(()=>status.textContent='Code copied.'));
