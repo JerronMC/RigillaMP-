@@ -585,6 +585,7 @@ function render(){
   if(inGame&&hold.t&&!third){const x=Math.sin(player.head),z=Math.cos(player.head);fov=1.25;
     cam=[player.x-x*1.3,player.y+4.6,player.z-z*1.3];tgt=[player.x+x*2,player.y+2.2,player.z+z*2]}
   cam=cam.map((v,i)=>v+Math.sin(time*(53+i*17))*(cfg.shake?shake:0));
+  if(state==='play'&&cfg.smooth&&window.SC&&Math.hypot(...sub(cam,SC))<3)cam=cam.map((v,i)=>lerp(v,SC[i],cfg.smooth));window.SC=cam;
   if(state==='menu'){const f=[Math.sin(player.head),0,Math.cos(player.head)],k=window.ZOOM?0:Math.min(2,asp*2.2);tgt=[player.x-f[2]*k,player.y+1.8,player.z+f[0]*k];cam=add(tgt,scl(f,window.ZOOM||10));fov=.8}
   gl.uniformMatrix4fv(U.uVP,false,window.VP=mul(persp(fov,asp,.06,200),lookAt(cam,tgt)));
   gl.uniform3fv(U.uCam,cam);

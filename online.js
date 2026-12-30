@@ -85,10 +85,11 @@ function data(id,m){
   if(m.t==='chat')chat(esc(m.n),esc(m.m));
   if(m.t==='o'&&Array.isArray(m.p)&&Array.isArray(m.v))ITEM.remote(m);
   if(m.t==='tag'&&others.get(id)?.it){player.it=true;player.safe=2;say('You’re IT!')}
+  if(NET.game&&m.t!=='s')NET.game(id,m,id===room);
   if(m.t!=='s')return;
   let o=others.get(id);if(!o){o=Object.assign(mk(0,0,[.04,.36,.85],0),{gone:[],stretch:[0,0,0],safe:0});others.set(id,o);chat(esc(m.n),'joined');setTimeout(list)}
   for(const k of['x','y','z','yaw','head','pitch'])o[k]=num(m[k]);
-  o.name=esc(m.n);if(Array.isArray(m.col)&&m.col.length===3)o.col=m.col.map(Number);o.it=!!m.it;o.hands.forEach((h,i)=>{h.p=vec(m.h?.[i]);h.want=!!m.g?.[i]});
+  o.name=esc(m.n);o.hide=!!m.hd;o.ch=Math.min(11,Math.max(0,num(m.ch)|0));if(Array.isArray(m.col)&&m.col.length===3)o.col=m.col.map(Number);o.it=!!m.it;o.hands.forEach((h,i)=>{h.p=vec(m.h?.[i]);h.want=!!m.g?.[i]});
   const L=m.look||{};o.talk=Math.min(1,Math.max(0,num(m.v)));o.look={acc:Array.isArray(L.acc)?L.acc:[],t:{}};
   for(const k of['head','eyes','cheeks','torso','arms']){const q=L.t?.[k];if(q){const r=o.look.t[k]={};for(const[f,lo,hi]of[['s',.5,1.8],['t',.5,1.8],['x',-.2,.3],['y',-.2,.3]])if(Number.isFinite(q[f]))r[f]=Math.min(hi,Math.max(lo,q[f]))}}for(const k of['eyes','cheeks','head','torso','arms'])if(L[k])o.look[k]=vec(L[k])}
 const drop=id=>{conns.delete(id);others.delete(id);calls.get(id)?.a?.remove();calls.delete(id);list()};
@@ -121,8 +122,10 @@ btn('Create my private server',on,()=>start(true));btn('Join with code',on,()=>s
 btn('Copy my code',on,()=>navigator.clipboard?.writeText(code.value).then(()=>status.textContent='Code copied.'));
 btn('Leave server',on,()=>{leave();status.textContent='You left the server.'});btn('Back',on,()=>show('pMain'));
 setInterval(()=>{if(NET.on&&state!=='menu')send({t:'s',n:me(),x:player.x,y:player.y,z:player.z,yaw:player.yaw,head:player.head,pitch:player.pitch,it:player.it,
-  h:player.hands.map(h=>h.p),g:player.hands.map(h=>h.want),look:player.look,col:player.col,v:player.talk||0})},66);
+  h:player.hands.map(h=>h.p),g:player.hands.map(h=>h.want),look:player.look,col:player.col,ch:player.ch||0,hd:!!player.hide,v:player.talk||0})},66);
 NET.send=send;
+NET.host=()=>hosting;NET.me=()=>peer?.id;NET.peers=()=>[...others];
+NET.to=(id,m)=>conns.get(id)?.send(m);NET.host_send=m=>NET.to(room,m);
 NET.list=()=>[...others.values()];
 NET.tags=()=>{if(!player.it||player.safe>0)return;
   for(const[id,o]of others)if(!o.it&&Math.abs(o.y-player.y)<2&&player.hands.some(h=>Math.hypot(h.p[0]-o.x,h.p[2]-o.z)<.9)){
