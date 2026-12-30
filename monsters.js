@@ -23,7 +23,7 @@ gorilla=function(a,sh,fp){
   if(i){a.col=C[i][1];a.mon=undefined;if(i===8)a.lift=l-.55}
   if(i===9)a.col=Math.sin(time*23)>.6?[0,1,1]:C[9][1];
   body(a,sh,fp);
-  if(i&&!fp){const W=[1.6,1.6,1.4],K=[0,0,0],R=[1.8,.1,.05],eye=(s,u,z,c)=>B(P(a,s,.66,u),z,z,.5,c),
+  if(i&&!fp&&!a.gone[2]){const W=[1.6,1.6,1.4],K=[0,0,0],R=[1.8,.1,.05],eye=(s,u,z,c)=>B(P(a,s,.66,u),z,z,.5,c),
     teeth=(n,w,u)=>{B(P(a,0,.6,u),w*4,1,.8,K);for(let k=0;k<n;k++)B(P(a,(k/(n-1)-.5)*w,.68,u+(k%2?.07:-.07)),.35,.8,.3,W)},
     spikes=(n,r,u,c,z)=>{for(let k=0;k<n;k++){const q=k/(n-1)*3.14;B(P(a,Math.cos(q)*r,.05,u+Math.sin(q)*r),z,z*1.8,z,c)}};
     if(i===1){eye(-.2,2.15,.6,W);eye(.2,2.15,.6,W);teeth(13,.85,1.72)}
@@ -44,7 +44,7 @@ const loose0=drawLoose;drawLoose=function(){loose0();if(on)for(const m of mons)b
 /* UI */
 const el=(t,p,par)=>{const e=Object.assign(document.createElement(t),p);par.appendChild(e);return e};
 const panel=el('div',{id:'pChar',className:'panel hide'},$('menu'));
-panel.style.cssText='max-height:90vh;overflow:auto;touch-action:none';
+panel.style.cssText='max-height:90vh;overflow:auto;touch-action:pan-y';
 el('h2',{textContent:'What do you want to become?'},panel);
 const grid=el('div',{className:'items'},panel),info=el('p',{},panel);let pick=cfg.ch||0;
 const show=i=>{pick=player.ch=i;info.textContent=`${C[i][0]}: ${C[i][2]}. Ability: ${C[i][3]}. Drag sideways here to rotate.`};
@@ -56,7 +56,7 @@ player.ch=pick;show(pick);
 el('button',{textContent:'Characters',className:'big',onclick:()=>{show(cfg.ch||0);page('pChar')}},$('pMain'));
 el('button',{textContent:'Monster Survival',className:'big',onclick:()=>{if(NET.on&&!NET.host())return say('Only the host can start',3);start()}},$('pMain'));
 const df=el('button',{onclick:()=>{diff=cfg.mdiff=(diff+1)%3;label();save()}},$('pSet')),label=()=>df.textContent='Monsters: '+['Easy','Normal','Hard'][diff];label();
-const hud=el('div',{},$('hud'));hud.style.cssText='position:absolute;top:56px;left:50%;transform:translateX(-50%);text-align:center;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none';
+const hud=el('div',{},$('hud'));hud.style.cssText='position:absolute;top:72px;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none';
 const txt=el('div',{},hud),again=el('button',{textContent:'Restart',onclick:()=>start()},hud);again.style.pointerEvents='auto';
 const ab=el('button',{className:'act',onclick:()=>ability()},$('hud'));ab.style.cssText='position:absolute;top:120px;left:12px';
 /* game */

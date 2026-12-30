@@ -152,8 +152,3 @@ const acB=btn('Log in',row,()=>show('pAc'));
 refresh();
 })();
 
-function cartoon(s){const c=new AudioContext(),f=(type,v)=>{const n=c.createBiquadFilter();n.type=type;n.frequency.value=v;if(type==='peaking')n.gain.value=7;return n};
-  const p=c.createScriptProcessor(1024,1,1),d=c.createMediaStreamDestination(),ring=new Float32Array(8192),N=1600;let w=0,ph=0,g=0;
-  p.onaudioprocess=e=>{const x=e.inputBuffer.getChannelData(0),y=e.outputBuffer.getChannelData(0);let m=0;for(const v of x)m+=v*v;const open=Math.sqrt(m/x.length)>.012?1:0;
-    for(let i=0;i<x.length;i++){ring[w&8191]=x[i];ph=(ph+.65/N)%1;let o=0;for(const q of[ph,(ph+.5)%1])o+=ring[(w-((1-q)*N|0)-2)&8191]*Math.sin(Math.PI*q)**2;g+=(open-g)*.003;y[i]=o*g;w++}};
-  c.createMediaStreamSource(s).connect(f('highpass',140)).connect(f('lowpass',7000)).connect(Object.assign(f('peaking',3000),{})).connect(p).connect(d);return d.stream.getAudioTracks()[0]}

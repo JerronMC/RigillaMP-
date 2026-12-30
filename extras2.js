@@ -59,7 +59,7 @@ const g=gorilla;gorilla=function(a,sh,fp){
   const B=(p,w,h,d,c)=>draw(ballM,at(p,w,h,d),7,c),dark=[.05,.02,.02],f=[Math.sin(a.yaw),Math.cos(a.yaw)];
   for(const h of a.hands)for(let k=-1.5;k<2;k++)for(let j=1;j<3;j++)
     B([h.p[0]+f[0]*j*.11-f[1]*k*.09,h.p[1]-.08*j,h.p[2]+f[1]*j*.11+f[0]*k*.09],.5,.5,.5,dark);
-  if(fp)return;
+  if(fp||a.gone[2])return;
   const P=(s,u)=>toWorld(a,s,.68,a.y+a.lift+u-(a.ch===8?.55:0));
   for(const s of[-1,1]){B(P(s*.2,2.32),1.4,.4,.5,dark);B(P(s*.06,1.92),.3,.3,.3,dark)}};
 const dl=drawLoose;drawLoose=function(){dl();if(MS.on)for(const c of corpses)gorilla(c,0,false)};
